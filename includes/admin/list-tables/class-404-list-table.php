@@ -72,8 +72,8 @@ class Nexura_Redirects_404_List_Table extends WP_List_Table {
 		$title = '<strong>' . esc_html( $item['url'] ) . '</strong>';
 		
 		$actions = array(
-			'add'    => sprintf( '<a href="?page=%s&tab=redirects&action=%s&url=%s&_wpnonce=%s">Add Redirect</a>', esc_attr( isset( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ? sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ) : '' ), 'add_from_404', urlencode( $item['url'] ), $add_redirect_nonce ),
-			'delete' => sprintf( '<a href="?page=%s&tab=404s&action=%s&log=%s&_wpnonce=%s">Delete</a>', esc_attr( isset( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ? sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ) : '' ), 'delete', absint( $item['id'] ), $delete_nonce ),
+			'add'    => sprintf( '<a href="?page=%s&tab=redirects&action=%s&url=%s&_wpnonce=%s">%s</a>', esc_attr( isset( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ? sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ) : '' ), 'add_from_404', urlencode( $item['url'] ), $add_redirect_nonce, esc_html__( 'Add Redirect', 'nexura-redirects' ) ),
+			'delete' => sprintf( '<a href="?page=%s&tab=404s&action=%s&log=%s&_wpnonce=%s">%s</a>', esc_attr( isset( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ? sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ) ) : '' ), 'delete', absint( $item['id'] ), $delete_nonce, esc_html__( 'Delete', 'nexura-redirects' ) ),
 		);
 
 		return $title . $this->row_actions( $actions );
@@ -138,6 +138,7 @@ class Nexura_Redirects_404_List_Table extends WP_List_Table {
 		$this->_column_headers = array( $columns, $hidden, $sortable );
 
 		$this->process_bulk_action();
+		Nexura_Redirects_Helper::prepare_list_table_request();
 
 		// Base query
 		$where_clauses = array();

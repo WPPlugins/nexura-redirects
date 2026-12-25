@@ -3,7 +3,9 @@
  * Plugin Name:       Nexura Redirects – 301 Redirects, 404 Monitor & DB Migration
  * Plugin URI:        https://wordpress.org/plugins/nexura-redirects/
  * Description:       Database-safe Migration + Serialized Search & Replace + Auto Redirect + 404 Recovery in one ultra-fast, native WordPress plugin.
- * Version:           1.1.2
+ * Version:           1.2.0
+ * Requires at least: 5.6
+ * Requires PHP:      7.4
  * Author:            Nexura Security
  * Author URI:        https://profiles.wordpress.org/nexurasecurity/
  * License:           GPLv2 or later
@@ -17,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define Plugin Constants
-define( 'NEXURA_REDIRECTS_VERSION', '1.1.2' );
+define( 'NEXURA_REDIRECTS_VERSION', '1.2.0' );
 define( 'NEXURA_REDIRECTS_FILE', __FILE__ );
 define( 'NEXURA_REDIRECTS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NEXURA_REDIRECTS_URL', plugin_dir_url( __FILE__ ) );
@@ -58,6 +60,7 @@ final class Nexura_Redirects {
 	 * Include required core files used in admin and on the frontend.
 	 */
 	private function includes() {
+		require_once NEXURA_REDIRECTS_DIR . 'includes/class-helper.php';
 		require_once NEXURA_REDIRECTS_DIR . 'includes/class-redirect-engine.php';
 		require_once NEXURA_REDIRECTS_DIR . 'includes/class-logger.php';
 		require_once NEXURA_REDIRECTS_DIR . 'includes/class-auto-redirect.php';
@@ -87,15 +90,8 @@ final class Nexura_Redirects {
 	private function init_hooks() {
 		register_activation_hook( NEXURA_REDIRECTS_FILE, array( $this, 'activate' ) );
 		register_deactivation_hook( NEXURA_REDIRECTS_FILE, array( $this, 'deactivate' ) );
-		add_action( 'plugins_loaded', array( $this, 'load_textdomain' ) );
-		add_action( 'admin_init', array( $this, 'check_version_and_upgrade' ) );
-	}
-
-	/**
-	 * Load plugin textdomain.
-	 */
-	public function load_textdomain() {
-		// Handled automatically by WordPress 4.6+.
+		// Runs on every request type, so updates and new multisite sites work before anyone opens the dashboard.
+		add_action( 'init', array( $this, 'check_version_and_upgrade' ), 1 );
 	}
 
 	/**
@@ -131,7 +127,14 @@ final class Nexura_Redirects {
 				update_option( 'nexura_ip_logging', $legacy_ip ? 'full' : 'none' );
 			}
 
-			// 4. Update stored version
+			// 4. Older versions offered match conditions that never had any effect; store what they really did.
+			global $wpdb;
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( "UPDATE {$wpdb->prefix}nexura_redirects SET match_type = 'url_regex' WHERE match_type LIKE '%regex%' AND match_type <> 'url_regex'" );
+			$wpdb->query( "UPDATE {$wpdb->prefix}nexura_redirects SET match_type = 'url' WHERE match_type NOT IN ('url', 'url_regex')" );
+			// phpcs:enable
+
+			// 5. Update stored version
 			update_option( 'nexura_redirects_version', NEXURA_REDIRECTS_VERSION );
 		}
 	}
@@ -149,11 +152,11 @@ final class Nexura_Redirects {
 			wp_schedule_event( time(), 'daily', 'nexura_redirects_daily_cleanup' );
 		}
 
-		// Store installed version
-		update_option( 'nexura_redirects_version', NEXURA_REDIRECTS_VERSION );
-
-		// Set transient to trigger setup wizard redirect (new installs only)
-		set_transient( 'nexura_redirects_activation_redirect', true, 30 );
+		// Open the setup wizard on new installs only, so it cannot overwrite existing settings.
+		if ( false === get_option( 'nexura_redirects_version' ) && ! get_option( 'nexura_redirects_setup_completed' ) ) {
+			set_transient( 'nexura_redirects_activation_redirect', true, 30 );
+			update_option( 'nexura_redirects_version', NEXURA_REDIRECTS_VERSION );
+		}
 	}
 
 	/**
@@ -178,6 +181,21 @@ final class Nexura_Redirects {
 
 		wp_enqueue_style( 'nexura-redirects-admin', NEXURA_REDIRECTS_URL . 'assets/css/admin.css', array(), NEXURA_REDIRECTS_VERSION );
 		wp_enqueue_script( 'nexura-redirects-admin-js', NEXURA_REDIRECTS_URL . 'assets/js/admin.js', array( 'jquery' ), NEXURA_REDIRECTS_VERSION, true );
+		wp_localize_script(
+			'nexura-redirects-admin-js',
+			'nexuraRedirects',
+			array(
+				'remove'        => __( 'Remove', 'nexura-redirects' ),
+				'noAliases'     => __( 'No aliases defined.', 'nexura-redirects' ),
+				'enterOldUrl'   => __( 'Please enter an Old URL.', 'nexura-redirects' ),
+				'saving'        => __( 'Saving...', 'nexura-redirects' ),
+				'saved'         => __( 'Saved!', 'nexura-redirects' ),
+				'addRedirect'   => __( 'Add Redirect', 'nexura-redirects' ),
+				'error'         => __( 'An error occurred. Please try again.', 'nexura-redirects' ),
+				'confirmDelete' => __( 'Are you sure you want to delete this redirect?', 'nexura-redirects' ),
+				'noRedirects'   => __( 'No redirects found for this post yet.', 'nexura-redirects' ),
+			)
+		);
 	}
 
 	/**
@@ -187,8 +205,8 @@ final class Nexura_Redirects {
 	 * @return array Modified action links.
 	 */
 	public function add_plugin_action_links( $links ) {
-		$settings_link = '<a href="' . admin_url( 'admin.php?page=nexura-redirects' ) . '">' . __( 'Settings', 'nexura-redirects' ) . '</a>';
-		$security_link = '<a href="' . admin_url( 'plugin-install.php?s=nexura-security&tab=search&type=term' ) . '" style="color: #2271b1; font-weight: bold;">' . __( 'Get Nexura Security', 'nexura-redirects' ) . '</a>';
+		$settings_link = '<a href="' . esc_url( admin_url( 'admin.php?page=nexura-redirects' ) ) . '">' . __( 'Settings', 'nexura-redirects' ) . '</a>';
+		$security_link = '<a href="' . esc_url( admin_url( 'plugin-install.php?s=nexura-security&tab=search&type=term' ) ) . '" style="color: #2271b1; font-weight: bold;">' . __( 'Get Nexura Security', 'nexura-redirects' ) . '</a>';
 		
 		array_unshift( $links, $settings_link );
 		array_push( $links, $security_link );

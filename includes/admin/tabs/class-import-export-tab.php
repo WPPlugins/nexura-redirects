@@ -25,13 +25,12 @@ class Nexura_Redirects_Import_Export_Tab {
 					<form method="post" enctype="multipart/form-data" action="">
 						<?php wp_nonce_field( 'nexura_import_file', 'nexura_import_nonce' ); ?>
 						<p>
-							<input type="file" name="nexura_import_file" accept=".csv,.json,.htaccess">
+							<input type="file" name="nexura_import_file" accept=".csv,.json,.txt,.htaccess" required>
 						</p>
 						<p>
 							<label for="import_group"><?php esc_html_e( 'Import to group:', 'nexura-redirects' ); ?></label>
 							<select name="import_group" id="import_group">
-								<option value="1">Redirections</option>
-								<option value="new">-- Create New Group --</option>
+								<?php Nexura_Redirects_Helper::group_options(); ?>
 							</select>
 						</p>
 						<p class="submit">
@@ -43,7 +42,7 @@ class Nexura_Redirects_Import_Export_Tab {
 				<!-- Copy/Paste Section -->
 				<div style="flex: 1; min-width: 300px;">
 					<h4 style="margin-top:0; border-bottom: 1px solid #eee; padding-bottom: 10px;"><?php esc_html_e( 'Copy & Paste', 'nexura-redirects' ); ?></h4>
-					<p class="description"><?php esc_html_e( 'Paste your CSV or .htaccess rules below:', 'nexura-redirects' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Paste your CSV, JSON or .htaccess rules below:', 'nexura-redirects' ); ?></p>
 					<form method="post" action="">
 						<?php wp_nonce_field( 'nexura_import_text', 'nexura_import_nonce' ); ?>
 						<p>
@@ -52,7 +51,7 @@ class Nexura_Redirects_Import_Export_Tab {
 						<p>
 							<label for="import_text_group"><?php esc_html_e( 'Import to group:', 'nexura-redirects' ); ?></label>
 							<select name="import_text_group" id="import_text_group">
-								<option value="1">Redirections</option>
+								<?php Nexura_Redirects_Helper::group_options(); ?>
 							</select>
 						</p>
 						<p class="submit">
@@ -92,8 +91,8 @@ class Nexura_Redirects_Import_Export_Tab {
 					<th><label for="export_group"><?php esc_html_e( 'Group:', 'nexura-redirects' ); ?></label></th>
 					<td>
 						<select id="export_group" name="export_group">
-							<option value="all">All Groups</option>
-							<option value="1">Redirections</option>
+							<option value="all"><?php esc_html_e( 'All Groups', 'nexura-redirects' ); ?></option>
+							<?php Nexura_Redirects_Helper::group_options( 0 ); ?>
 						</select>
 					</td>
 				</tr>

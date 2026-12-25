@@ -70,11 +70,29 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 		$title = '<strong>' . esc_html( $item['old_url'] ) . '</strong>';
 		
 		$actions = array(
-			'edit'   => sprintf( '<a href="#" class="nexura-inline-edit" data-id="%d">Edit</a>', absint( $item['id'] ) ),
-			'delete' => sprintf( '<a href="?page=%s&action=%s&redirect=%s&_wpnonce=%s">Delete</a>', esc_attr( sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ?? '' ) ) ), 'delete', absint( $item['id'] ), $delete_nonce ),
+			'edit'   => sprintf( '<a href="#" class="nexura-inline-edit" data-id="%d">%s</a>', absint( $item['id'] ), esc_html__( 'Edit', 'nexura-redirects' ) ),
+			'delete' => sprintf( '<a href="?page=%s&action=%s&redirect=%s&_wpnonce=%s">%s</a>', esc_attr( sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ?? '' ) ) ), 'delete', absint( $item['id'] ), $delete_nonce, esc_html__( 'Delete', 'nexura-redirects' ) ),
 		);
 
 		return $title . $this->row_actions( $actions );
+	}
+
+	/**
+	 * Print <option> tags for the supported status codes.
+	 *
+	 * @param int $selected Selected code.
+	 */
+	public static function status_options( $selected = 301 ) {
+		$codes = array(
+			301 => __( '301 - Moved Permanently', 'nexura-redirects' ),
+			302 => __( '302 - Found', 'nexura-redirects' ),
+			303 => __( '303 - See Other', 'nexura-redirects' ),
+			307 => __( '307 - Temporary Redirect', 'nexura-redirects' ),
+			308 => __( '308 - Permanent Redirect', 'nexura-redirects' ),
+		);
+		foreach ( $codes as $code => $label ) {
+			printf( '<option value="%d" %s>%s</option>', absint( $code ), selected( (int) $selected, $code, false ), esc_html( $label ) );
+		}
 	}
 
 	public function single_row( $item ) {
@@ -85,10 +103,6 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 	}
 
 	private function inline_edit_row( $item ) {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$groups = $wpdb->get_results( "SELECT id, name FROM {$wpdb->prefix}nexura_redirect_groups ORDER BY name ASC" );
-		
 		echo '<tr id="edit-redirect-' . absint( $item['id'] ) . '" class="inline-edit-row inline-edit-row-redirect" style="display: none;">';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<td colspan="' . (int) $this->get_column_count() . '" class="colspanchange">';
@@ -101,50 +115,18 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 		
 		// Source URL
 		echo '<tr>';
-		echo '<th scope="row" style="width: 150px; font-weight: 600; padding: 10px 0;"><label>Source URL</label></th>';
+		echo '<th scope="row" style="width: 150px; font-weight: 600; padding: 10px 0;"><label>' . esc_html__( 'Source URL', 'nexura-redirects' ) . '</label></th>';
 		echo '<td style="padding: 10px 0;">';
 		echo '<div style="margin-bottom: 8px;">';
 		echo '<input type="text" name="edit_source_url[' . absint( $item['id'] ) . ']" value="' . esc_attr( $item['old_url'] ) . '" class="regular-text" style="width: 100%; max-width: none;">';
 		echo '</div>';
-		$is_regex = ( strpos( $item['match_type'], 'regex' ) !== false );
-		echo '<div style="display: flex; gap: 15px; flex-wrap: wrap;">';
-		echo '<label style="font-weight: 600;"><input type="checkbox" name="edit_url_regex[' . absint( $item['id'] ) . ']" value="1" ' . checked( $is_regex, true, false ) . '> Regular Expression (Regex)</label>';
-		// The following are placeholders for now to match the Add form
-		echo '<label style="font-weight: 600;"><input type="checkbox" name="edit_url_ignore_slash[' . absint( $item['id'] ) . ']" value="1"> Ignore Slash</label>';
-		echo '<label style="font-weight: 600;"><input type="checkbox" name="edit_url_ignore_case[' . absint( $item['id'] ) . ']" value="1"> Ignore Case</label>';
-		echo '</div>';
-		echo '</td>';
-		echo '</tr>';
-
-		// Match Type / Query Params (Simplified for inline edit)
-		echo '<tr>';
-		echo '<th scope="row" style="width: 150px; font-weight: 600; padding: 10px 0;"><label>Match Type</label></th>';
-		echo '<td style="padding: 10px 0;">';
-		echo '<select name="edit_match_type[' . absint( $item['id'] ) . ']" style="width: 100%; max-width: none;">';
-		$match_types = array(
-			'url' => 'URL only',
-			'url_and_login' => 'URL and login status',
-			'url_and_role' => 'URL and role/capability',
-			'url_and_referrer' => 'URL and referrer',
-			'url_and_agent' => 'URL and user agent',
-			'url_and_cookie' => 'URL and cookie',
-			'url_and_ip' => 'URL and IP',
-			'url_and_server' => 'URL and server',
-			'url_and_header' => 'URL and HTTP header'
-		);
-		$current_match_type = str_replace( '_regex', '', $item['match_type'] );
-		foreach ( $match_types as $val => $label ) {
-			echo '<option value="' . esc_attr( $val ) . '" ';
-			selected( $current_match_type, $val, true );
-			echo '>' . esc_html( $label ) . '</option>';
-		}
-		echo '</select>';
+		echo '<label style="font-weight: 600;"><input type="checkbox" name="edit_url_regex[' . absint( $item['id'] ) . ']" value="1" ' . checked( Nexura_Redirects_Helper::is_regex( $item['match_type'] ), true, false ) . '> ' . esc_html__( 'Regular Expression (Regex)', 'nexura-redirects' ) . '</label>';
 		echo '</td>';
 		echo '</tr>';
 
 		// Target URL
 		echo '<tr>';
-		echo '<th scope="row" style="font-weight: 600; padding: 10px 0;"><label>Target URL</label></th>';
+		echo '<th scope="row" style="font-weight: 600; padding: 10px 0;"><label>' . esc_html__( 'Target URL', 'nexura-redirects' ) . '</label></th>';
 		echo '<td style="padding: 10px 0;">';
 		echo '<input type="text" name="edit_target_url[' . absint( $item['id'] ) . ']" value="' . esc_attr( $item['new_url'] ) . '" class="regular-text" style="width: 100%; max-width: none;">';
 		echo '</td>';
@@ -152,29 +134,20 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 
 		// Group
 		echo '<tr>';
-		echo '<th scope="row" style="font-weight: 600; padding: 10px 0;"><label>Group</label></th>';
+		echo '<th scope="row" style="font-weight: 600; padding: 10px 0;"><label>' . esc_html__( 'Group', 'nexura-redirects' ) . '</label></th>';
 		echo '<td style="padding: 10px 0;">';
 		echo '<select name="edit_group_id[' . absint( $item['id'] ) . ']" style="width: 100%; max-width: none;">';
-		foreach ( $groups as $group ) {
-			echo '<option value="' . esc_attr( $group->id ) . '" ';
-			selected( $item['group_id'], $group->id, true );
-			echo '>' . esc_html( $group->name ) . '</option>';
-		}
+		Nexura_Redirects_Helper::group_options( $item['group_id'] );
 		echo '</select>';
 		echo '</td>';
 		echo '</tr>';
 		
 		// Status Code
 		echo '<tr>';
-		echo '<th scope="row" style="font-weight: 600; padding: 10px 0;"><label>HTTP Code</label></th>';
+		echo '<th scope="row" style="font-weight: 600; padding: 10px 0;"><label>' . esc_html__( 'HTTP Code', 'nexura-redirects' ) . '</label></th>';
 		echo '<td style="padding: 10px 0;">';
 		echo '<select name="edit_status_code[' . absint( $item['id'] ) . ']" style="width: 100%; max-width: none;">';
-		$codes = array( 301 => '301 - Moved Permanently', 302 => '302 - Found', 303 => '303 - See Other', 304 => '304 - Not Modified', 307 => '307 - Temporary Redirect', 308 => '308 - Permanent Redirect' );
-		foreach ( $codes as $code => $label ) {
-			echo '<option value="' . esc_attr( $code ) . '" ';
-			selected( $item['status_code'], $code, true );
-			echo '>' . esc_html( $label ) . '</option>';
-		}
+		self::status_options( $item['status_code'] );
 		echo '</select>';
 		echo '</td>';
 		echo '</tr>';
@@ -183,8 +156,8 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 		echo '</table>';
 		
 		echo '<p class="submit inline-edit-save" style="margin-bottom: 0; padding-bottom: 0;">';
-		echo '<button type="button" class="button cancel-inline-edit" data-id="' . absint( $item['id'] ) . '">Cancel</button> ';
-		echo '<button type="submit" name="nexura_edit_redirect" value="' . absint( $item['id'] ) . '" class="button button-primary">Save</button>';
+		echo '<button type="button" class="button cancel-inline-edit" data-id="' . absint( $item['id'] ) . '">' . esc_html__( 'Cancel', 'nexura-redirects' ) . '</button> ';
+		echo '<button type="submit" name="nexura_edit_redirect" value="' . absint( $item['id'] ) . '" class="button button-primary">' . esc_html__( 'Save', 'nexura-redirects' ) . '</button>';
 		wp_nonce_field( 'nexura_edit_redirect_action', 'nexura_edit_redirect_nonce', true, true );
 		echo '</p>';
 		
@@ -197,7 +170,7 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 
 	public function get_bulk_actions() {
 		$actions = array(
-			'bulk-delete' => 'Delete',
+			'bulk-delete' => __( 'Delete', 'nexura-redirects' ),
 		);
 		return $actions;
 	}
@@ -215,6 +188,7 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 
 		// Process bulk action
 		$this->process_bulk_action();
+		Nexura_Redirects_Helper::prepare_list_table_request();
 
 		// Fetch Data
 		$where_clauses = array();
@@ -302,7 +276,7 @@ class Nexura_Redirects_List_Table extends WP_List_Table {
 			}
 
 			if ( is_array( $redirect_ids ) ) {
-				$redirect_ids = array_map( 'absint', $redirect_ids );
+				$redirect_ids = array_filter( $redirect_ids );
 				if ( ! empty( $redirect_ids ) ) {
 					$placeholders = implode( ', ', array_fill( 0, count( $redirect_ids ), '%d' ) );
 					/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare */

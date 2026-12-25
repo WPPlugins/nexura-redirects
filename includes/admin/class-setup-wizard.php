@@ -42,7 +42,7 @@ class Nexura_Redirects_Setup_Wizard {
 			update_option( 'nexura_redirects_setup_completed', 1 );
 			
 			// Process Auto-Install Nexura Security
-			if ( isset( $_POST['install_nexura_security'] ) ) {
+			if ( isset( $_POST['install_nexura_security'] ) && current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ) ) {
 				$plugin_file = 'nexura-security/nexura-security.php';
 				
 				if ( ! function_exists( 'is_plugin_active' ) ) {
@@ -91,6 +91,26 @@ class Nexura_Redirects_Setup_Wizard {
 			wp_safe_redirect( admin_url( 'admin.php?page=nexura-redirects' ) );
 			exit;
 		}
+	}
+
+	/**
+	 * Whether all custom tables exist. Missing ones are created first.
+	 *
+	 * @return bool
+	 */
+	private static function tables_exist() {
+		global $wpdb;
+		require_once NEXURA_REDIRECTS_DIR . 'includes/class-db-schema.php';
+		Nexura_Redirects_DB_Schema::create_tables();
+
+		foreach ( array( 'nexura_redirects', 'nexura_redirect_groups', 'nexura_redirect_logs', 'nexura_404_logs' ) as $table ) {
+			$name = $wpdb->prefix . $table;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			if ( 0 !== strcasecmp( (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $name ) ) ), $name ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -150,7 +170,7 @@ class Nexura_Redirects_Setup_Wizard {
 						$is_security_active = is_plugin_active( 'nexura-security/nexura-security.php' );
 						?>
 						<div class="nexura-setting-row" style="background: <?php echo $is_security_active ? '#f0fdf4' : 'linear-gradient(135deg, #0f172a, #1e293b)'; ?>; border: 1px solid <?php echo $is_security_active ? '#22c55e' : '#334155'; ?>; padding: 24px; border-radius: 12px; margin-top: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
-							<input type="checkbox" name="install_nexura_security" id="install_nexura_security" value="1" checked <?php disabled( $is_security_active ); ?> style="<?php echo $is_security_active ? '' : 'border-color: #475569; background: #334155;'; ?>">
+							<input type="checkbox" name="install_nexura_security" id="install_nexura_security" value="1" <?php checked( $is_security_active ); ?> <?php disabled( $is_security_active ); ?> style="<?php echo $is_security_active ? '' : 'border-color: #475569; background: #334155;'; ?>">
 							<div class="nexura-setting-info">
 								<h3 style="color: <?php echo $is_security_active ? '#166534' : '#fff'; ?>; font-weight: 600; margin-top: 0; display: flex; align-items: center; font-size: 18px;">
 									<img src="<?php echo esc_url( NEXURA_REDIRECTS_URL . 'assets/img/icon.png' ); ?>" alt="" style="width: 28px; height: 28px; margin-right: 12px; vertical-align: middle;">
@@ -173,10 +193,10 @@ class Nexura_Redirects_Setup_Wizard {
 					<h2>Database & Environment Check</h2>
 					<p>Nexura uses highly optimized custom database tables to communicate with WordPress. We are checking your environment now.</p>
 					
-					<div class="nexura-api-box">
+					<div class="nexura-api-box" data-tables-ok="<?php echo self::tables_exist() ? '1' : '0'; ?>">
 						<p style="font-size: 16px; font-weight: 600; margin: 0 0 15px 0;">Database Tables: <span class="nexura-badge" id="db-status-badge">Checking - 0%</span></p>
 						<div id="db-check-info" style="color: #64748b; font-size: 14px;">
-							Running tests on wp_nexura_redirects, wp_nexura_redirect_groups...
+							Checking the redirect, group and log tables...
 						</div>
 					</div>
 
@@ -202,7 +222,7 @@ class Nexura_Redirects_Setup_Wizard {
 				<?php endif; ?>
 
 				<div style="text-align: center; margin-top: 40px;">
-					<a href="#" style="color: #64748b; text-decoration: underline; font-size: 13px;">I need support!</a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=nexura-redirects&tab=support' ) ); ?>" style="color: #64748b; text-decoration: underline; font-size: 13px;">I need support!</a>
 				</div>
 			</div>
 		</div>

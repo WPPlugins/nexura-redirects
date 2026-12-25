@@ -1,7 +1,7 @@
 <?php
 /**
  * Site Tab Class.
- * Handles Relocate Site, Site Aliases, Canonical Settings, and HTTP Headers.
+ * Handles Relocate Site, Site Aliases and Canonical Settings.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,13 +19,14 @@ class Nexura_Redirects_Site_Tab {
 		if ( isset( $_POST['nexura_save_site'] ) && check_admin_referer( 'nexura_site_action', 'nexura_site_nonce' ) ) {
 			update_option( 'nexura_site_relocate', esc_url_raw( wp_unslash( $_POST['relocate_domain'] ?? '' ) ) );
 			update_option( 'nexura_site_force_https', isset( $_POST['force_https'] ) ? 1 : 0 );
-			update_option( 'nexura_site_preferred_domain', sanitize_text_field( wp_unslash( $_POST['preferred_domain'] ?? '' ) ) );
+			update_option( 'nexura_site_preferred_domain', sanitize_key( wp_unslash( $_POST['preferred_domain'] ?? 'none' ) ) );
 			
 			// Handle Aliases
 			if ( isset( $_POST['site_aliases'] ) && is_array( $_POST['site_aliases'] ) ) {
-				$aliases = array_map( 'sanitize_text_field', wp_unslash( $_POST['site_aliases'] ) );
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Reduced to a host name.
+				$aliases = array_unique( array_map( array( 'Nexura_Redirects_Helper', 'normalize_host' ), wp_unslash( $_POST['site_aliases'] ) ) );
 				// Remove empty aliases
-				$aliases = array_filter( $aliases );
+				$aliases = array_values( array_filter( $aliases ) );
 				update_option( 'nexura_site_aliases', $aliases );
 			} else {
 				update_option( 'nexura_site_aliases', array() );
@@ -38,7 +39,10 @@ class Nexura_Redirects_Site_Tab {
 		$relocate_domain  = get_option( 'nexura_site_relocate', '' );
 		$force_https      = get_option( 'nexura_site_force_https', 0 );
 		$preferred_domain = get_option( 'nexura_site_preferred_domain', 'none' );
-		$aliases          = get_option( 'nexura_site_aliases', array() );
+		$aliases          = (array) get_option( 'nexura_site_aliases', array() );
+		$home_host        = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$home_has_www     = 0 === strpos( $home_host, 'www.' );
+		$domain_conflict  = ( 'add_www' === $preferred_domain && ! $home_has_www ) || ( 'remove_www' === $preferred_domain && $home_has_www );
 
 		?>
 		<div class="nexura-options-form">
@@ -63,7 +67,7 @@ class Nexura_Redirects_Site_Tab {
 
 				<!-- Site Aliases -->
 				<h3><?php esc_html_e( 'Site Aliases', 'nexura-redirects' ); ?></h3>
-				<p class="description"><?php esc_html_e( 'A site alias is another domain that you want to be redirected to this site. For example, an old domain, or a subdomain. This will redirect all URLs, including WordPress login and admin.', 'nexura-redirects' ); ?></p>
+				<p class="description"><?php esc_html_e( 'A site alias is another domain that you want to be redirected to this site. For example, an old domain, or a subdomain. This will redirect all front-end URLs. WordPress login and admin are not affected.', 'nexura-redirects' ); ?></p>
 				<table class="wp-list-table widefat fixed striped table-view-list" style="margin-bottom: 10px;">
 					<thead>
 						<tr>
@@ -105,6 +109,17 @@ class Nexura_Redirects_Site_Tab {
 					<tr>
 						<th style="padding-top: 20px; width: 200px;"><?php esc_html_e( 'Preferred domain:', 'nexura-redirects' ); ?></th>
 						<td style="padding-top: 20px;">
+							<?php if ( $domain_conflict ) : ?>
+								<div class="notice notice-warning inline" style="margin: 0 0 12px;"><p>
+									<?php
+									printf(
+										/* translators: %s: site host name */
+										esc_html__( 'This preference is not active because it contradicts your Site Address (%s), which would cause an endless redirect. Change the address in Settings > General first.', 'nexura-redirects' ),
+										esc_html( $home_host )
+									);
+									?>
+								</p></div>
+							<?php endif; ?>
 							<label style="display:block; margin-bottom: 10px;">
 								<input type="radio" name="preferred_domain" value="none" <?php checked( $preferred_domain, 'none' ); ?>>
 								<?php esc_html_e( 'Don\'t set a preferred domain', 'nexura-redirects' ); ?>
@@ -121,21 +136,6 @@ class Nexura_Redirects_Site_Tab {
 							</label>
 						</td>
 					</tr>
-				</table>
-
-				<!-- HTTP Headers -->
-				<h3 style="margin-top: 40px;"><?php esc_html_e( 'HTTP Headers', 'nexura-redirects' ); ?></h3>
-				<p class="description"><?php esc_html_e( 'Site headers are added across your site, including redirects. (Coming soon)', 'nexura-redirects' ); ?></p>
-				<table class="wp-list-table widefat fixed striped table-view-list" style="margin-bottom: 10px;">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Location', 'nexura-redirects' ); ?></th>
-							<th><?php esc_html_e( 'Header', 'nexura-redirects' ); ?></th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr class="no-items"><td class="colspanchange" colspan="2"><?php esc_html_e( 'No headers defined.', 'nexura-redirects' ); ?></td></tr>
-					</tbody>
 				</table>
 
 				<p class="submit" style="margin-top: 40px;">

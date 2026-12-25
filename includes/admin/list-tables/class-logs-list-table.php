@@ -69,7 +69,7 @@ class Nexura_Redirects_Logs_List_Table extends WP_List_Table {
 		$title = '<strong>' . esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $item['created_at'] ) ) ) . '</strong>';
 		
 		$actions = array(
-			'delete' => sprintf( '<a href="?page=%s&tab=log&action=%s&log=%s&_wpnonce=%s">Delete</a>', esc_attr( sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ?? '' ) ) ), 'delete', absint( $item['id'] ), $delete_nonce ),
+			'delete' => sprintf( '<a href="?page=%s&tab=log&action=%s&log=%s&_wpnonce=%s">%s</a>', esc_attr( sanitize_text_field( wp_unslash( /* phpcs:ignore WordPress.Security.NonceVerification.Recommended */ $_REQUEST['page'] ?? '' ) ) ), 'delete', absint( $item['id'] ), $delete_nonce, esc_html__( 'Delete', 'nexura-redirects' ) ),
 		);
 
 		return $title . $this->row_actions( $actions );
@@ -77,7 +77,7 @@ class Nexura_Redirects_Logs_List_Table extends WP_List_Table {
 
 	public function get_bulk_actions() {
 		$actions = array(
-			'bulk-delete-log' => 'Delete',
+			'bulk-delete-log' => __( 'Delete', 'nexura-redirects' ),
 		);
 		return $actions;
 	}
@@ -121,6 +121,8 @@ class Nexura_Redirects_Logs_List_Table extends WP_List_Table {
 				$wpdb->query( $wpdb->prepare( "DELETE FROM {$table_name} WHERE id IN ($placeholders)", ...$log_ids ) );
 			}
 		}
+
+		Nexura_Redirects_Helper::prepare_list_table_request();
 
 		// Fetch Data
 		$table_redirects = $wpdb->prefix . 'nexura_redirects';

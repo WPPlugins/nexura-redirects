@@ -43,7 +43,7 @@ class Nexura_Redirects_Logger {
 				$days = 30;
 			}
 
-			$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
+			$cutoff = gmdate( 'Y-m-d H:i:s', (int) current_time( 'timestamp' ) - ( $days * DAY_IN_SECONDS ) );
 			/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table_redirect_logs} WHERE created_at < %s", $cutoff ) );
 		}
@@ -63,7 +63,7 @@ class Nexura_Redirects_Logger {
 				$days = 30;
 			}
 
-			$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
+			$cutoff = gmdate( 'Y-m-d H:i:s', (int) current_time( 'timestamp' ) - ( $days * DAY_IN_SECONDS ) );
 			/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table_404_logs} WHERE last_seen < %s", $cutoff ) );
 		}
@@ -86,8 +86,8 @@ class Nexura_Redirects_Logger {
 
 		// Get visitor info safely.
 		$visitor_ip = self::get_visitor_ip();
-		$user_agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-		$referrer   = isset( $_SERVER['HTTP_REFERER'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
+		$user_agent = self::get_header( 'HTTP_USER_AGENT' );
+		$referrer   = self::get_header( 'HTTP_REFERER' );
 
 		/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */ $wpdb->insert(
 			$table_logs,
@@ -96,8 +96,9 @@ class Nexura_Redirects_Logger {
 				'visitor_ip'  => $visitor_ip,
 				'user_agent'  => $user_agent,
 				'referrer'    => $referrer,
+				'created_at'  => current_time( 'mysql' ),
 			),
-			array( '%d', '%s', '%s', '%s' )
+			array( '%d', '%s', '%s', '%s', '%s' )
 		);
 	}
 
@@ -121,8 +122,8 @@ class Nexura_Redirects_Logger {
 
 		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 		$visitor_ip  = self::get_visitor_ip();
-		$user_agent  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-		$referrer    = isset( $_SERVER['HTTP_REFERER'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
+		$user_agent  = self::get_header( 'HTTP_USER_AGENT' );
+		$referrer    = self::get_header( 'HTTP_REFERER' );
 
 		// Check if this 404 URL already exists in the log.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
@@ -138,13 +139,27 @@ class Nexura_Redirects_Logger {
 				$table_404,
 				array(
 					'url'        => $request_uri,
+					'hits'       => 1,
+					'last_seen'  => current_time( 'mysql' ),
 					'visitor_ip' => $visitor_ip,
 					'user_agent' => $user_agent,
 					'referrer'   => $referrer,
 				),
-				array( '%s', '%s', '%s', '%s' )
+				array( '%s', '%d', '%s', '%s', '%s', '%s' )
 			);
 		}
+	}
+
+	/**
+	 * Read a request header, shortened to fit its database column. MySQL would otherwise
+	 * reject the whole row when a user agent or referrer is longer than 255 characters.
+	 *
+	 * @param string $key Key in $_SERVER.
+	 * @return string
+	 */
+	private static function get_header( $key ) {
+		$value = isset( $_SERVER[ $key ] ) ? sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) ) : '';
+		return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, 255, 'UTF-8' ) : substr( $value, 0, 255 );
 	}
 
 	/**
@@ -159,30 +174,13 @@ class Nexura_Redirects_Logger {
 			return '';
 		}
 
-		$ip = '127.0.0.1'; // Default
-
-		// Check Cloudflare Connecting IP first (common on live servers)
-		if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
-			$cf_ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
-			if ( filter_var( $cf_ip, FILTER_VALIDATE_IP ) ) {
-				$ip = $cf_ip;
-			}
-		} elseif ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-			$client_ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-			if ( filter_var( $client_ip, FILTER_VALIDATE_IP ) ) {
-				$ip = $client_ip;
-			}
-		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$forwarded = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			$ip_list   = explode( ',', $forwarded );
-			$first_ip  = trim( $ip_list[0] );
-			if ( filter_var( $first_ip, FILTER_VALIDATE_IP ) ) {
-				$ip = $first_ip;
-			}
-		} elseif ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
-			$remote_ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-			if ( filter_var( $remote_ip, FILTER_VALIDATE_IP ) ) {
-				$ip = $remote_ip;
+		// Prefer the address reported by Cloudflare or a proxy, then the connection itself.
+		$ip = '';
+		foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR' ) as $key ) {
+			$candidate = trim( explode( ',', self::get_header( $key ) )[0] );
+			if ( filter_var( $candidate, FILTER_VALIDATE_IP ) ) {
+				$ip = $candidate;
+				break;
 			}
 		}
 

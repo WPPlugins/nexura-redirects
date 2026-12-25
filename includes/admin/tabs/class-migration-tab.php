@@ -26,18 +26,21 @@ class Nexura_Redirects_Migration_Tab {
 				wp_die( esc_html__( 'Unauthorized user.', 'nexura-redirects' ) );
 			}
 
-			$search  = isset( $_POST['search_string'] ) ? sanitize_text_field( wp_unslash( $_POST['search_string'] ) ) : '';
-			$replace = isset( $_POST['replace_string'] ) ? sanitize_text_field( wp_unslash( $_POST['replace_string'] ) ) : '';
-			$tables  = isset( $_POST['selected_tables'] ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['selected_tables'] ) ) : array();
+			// sanitize_text_field() would silently change strings that contain encoded characters.
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$search  = Nexura_Redirects_Helper::clean_text( wp_unslash( $_POST['search_string'] ?? '' ) );
+			$replace = Nexura_Redirects_Helper::clean_text( wp_unslash( $_POST['replace_string'] ?? '' ) );
+			// phpcs:enable
+			$tables  = isset( $_POST['selected_tables'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['selected_tables'] ) ) : array();
 			$dry_run = ! empty( $_POST['dry_run'] );
 
-			if ( empty( $search ) ) {
+			if ( '' === $search ) {
 				echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Search string cannot be empty.', 'nexura-redirects' ) . '</p></div>';
 			} elseif ( empty( $tables ) ) {
 				echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'Please select at least one database table.', 'nexura-redirects' ) . '</p></div>';
 			} else {
 				require_once NEXURA_REDIRECTS_DIR . 'includes/class-search-replace.php';
-				$result = Nexura_Redirects_Search_Replace::run( $search, $replace, $tables, $dry_run );
+				$result = Nexura_Redirects_Search_Replace::run( $search, $replace, $tables, $dry_run, ! empty( $_POST['skip_guid'] ) );
 
 				$status_title = $dry_run ? esc_html__( 'Dry Run Completed (No changes made)', 'nexura-redirects' ) : esc_html__( 'Search & Replace Completed Successfully!', 'nexura-redirects' );
 				?>
@@ -47,6 +50,12 @@ class Nexura_Redirects_Migration_Tab {
 						<li><strong><?php esc_html_e( 'Tables Processed:', 'nexura-redirects' ); ?></strong> <?php echo esc_html( $result['tables'] ); ?></li>
 						<li><strong><?php esc_html_e( 'Rows Checked:', 'nexura-redirects' ); ?></strong> <?php echo esc_html( number_format_i18n( $result['rows_checked'] ) ); ?></li>
 						<li><strong><?php esc_html_e( 'Rows Changed / Matched:', 'nexura-redirects' ); ?></strong> <?php echo esc_html( number_format_i18n( $result['rows_changed'] ) ); ?></li>
+						<?php if ( $result['rows_failed'] ) : ?>
+							<li style="color:#b32d2e;"><strong><?php esc_html_e( 'Rows that could not be updated:', 'nexura-redirects' ); ?></strong> <?php echo esc_html( number_format_i18n( $result['rows_failed'] ) ); ?></li>
+						<?php endif; ?>
+						<?php if ( $result['skipped'] ) : ?>
+							<li><strong><?php esc_html_e( 'Tables skipped (no primary key):', 'nexura-redirects' ); ?></strong> <?php echo esc_html( implode( ', ', $result['skipped'] ) ); ?></li>
+						<?php endif; ?>
 					</ul>
 					<?php if ( $dry_run ) : ?>
 						<p style="margin-bottom:0; color:#b45309;"><em><?php esc_html_e( 'To apply these changes permanently to your database, uncheck "Dry Run" and click Run again.', 'nexura-redirects' ); ?></em></p>
@@ -57,7 +66,7 @@ class Nexura_Redirects_Migration_Tab {
 		}
 
 		// Retrieve all WordPress tables
-		$all_tables = $wpdb->get_col( "SHOW TABLES LIKE '{$wpdb->prefix}%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$all_tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		?>
 		<div class="nexura-options-form">
 			<h3><?php esc_html_e( 'Database Migration & Serialized Search Replace', 'nexura-redirects' ); ?></h3>
@@ -97,6 +106,15 @@ class Nexura_Redirects_Migration_Tab {
 										</label>
 									<?php endforeach; ?>
 								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'GUIDs', 'nexura-redirects' ); ?></th>
+							<td>
+								<label>
+									<input type="checkbox" name="skip_guid" value="1" checked>
+									<?php esc_html_e( 'Do not change post GUIDs (recommended, so feed readers do not show old posts as new)', 'nexura-redirects' ); ?>
+								</label>
 							</td>
 						</tr>
 						<tr>

@@ -41,12 +41,9 @@ class Nexura_Redirects_Admin_Menu {
 
 		// Handle Exports
 		if ( isset( $_POST['nexura_export_redirects'] ) && check_admin_referer( 'nexura_export_action', 'nexura_export_nonce' ) ) {
-			$format = isset( $_POST['export_module'] ) ? sanitize_text_field( wp_unslash( $_POST['export_module'] ) ) : 'csv';
-			if ( $format === 'json' ) {
-				Nexura_Redirects_Import_Export::export_json();
-			} else {
-				Nexura_Redirects_Import_Export::export_csv();
-			}
+			$format   = isset( $_POST['export_module'] ) ? sanitize_key( wp_unslash( $_POST['export_module'] ) ) : 'csv';
+			$group_id = isset( $_POST['export_group'] ) ? absint( $_POST['export_group'] ) : 0; // "all" becomes 0.
+			Nexura_Redirects_Import_Export::export( $format, $group_id );
 		}
 
 		if ( isset( $_POST['nexura_export_logs'] ) && check_admin_referer( 'nexura_export_action', 'nexura_export_nonce' ) ) {
@@ -55,24 +52,39 @@ class Nexura_Redirects_Admin_Menu {
 
 		// Handle Imports
 		if ( isset( $_POST['nexura_import_text_submit'] ) && check_admin_referer( 'nexura_import_text', 'nexura_import_nonce' ) ) {
-			$text     = isset( $_POST['nexura_import_text'] ) ? wp_unslash( $_POST['nexura_import_text'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value is cleaned while importing.
+			$text     = isset( $_POST['nexura_import_text'] ) ? wp_unslash( $_POST['nexura_import_text'] ) : '';
 			$group_id = isset( $_POST['import_text_group'] ) ? absint( $_POST['import_text_group'] ) : 1;
-			if ( ! empty( $text ) ) {
-				$count = Nexura_Redirects_Import_Export::import( $text, $group_id );
-				/* translators: %d: number of redirects */
-				add_settings_error( 'nexura_redirects', 'import_success', sprintf( __( '%d redirects imported successfully.', 'nexura-redirects' ), $count ), 'success' );
-			}
+			$this->run_import( is_string( $text ) ? $text : '', $group_id );
 		}
-		
+
 		if ( isset( $_POST['nexura_import_file_submit'] ) && check_admin_referer( 'nexura_import_file', 'nexura_import_nonce' ) ) {
-			if ( ! empty( $_FILES['nexura_import_file']['tmp_name'] ) ) {
-				$file_tmp  = sanitize_text_field( wp_unslash( $_FILES['nexura_import_file']['tmp_name'] ) );
-				$file_content = file_get_contents( $file_tmp );
-				$group_id     = isset( $_POST['import_group'] ) ? absint( $_POST['import_group'] ) : 1;
-				$count        = Nexura_Redirects_Import_Export::import( $file_content, $group_id );
-				/* translators: %d: number of redirects */
-				add_settings_error( 'nexura_redirects', 'import_success', sprintf( __( '%d redirects imported successfully.', 'nexura-redirects' ), $count ), 'success' );
-			}
+			// The temporary name is set by PHP and is not slashed; unslashing it breaks Windows paths.
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$file_tmp = isset( $_FILES['nexura_import_file']['tmp_name'] ) ? $_FILES['nexura_import_file']['tmp_name'] : '';
+			$group_id = isset( $_POST['import_group'] ) ? absint( $_POST['import_group'] ) : 1;
+			$content  = is_string( $file_tmp ) && is_uploaded_file( $file_tmp ) ? file_get_contents( $file_tmp ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local upload.
+			$this->run_import( (string) $content, $group_id );
+		}
+	}
+
+	/**
+	 * Import redirects and report the result.
+	 *
+	 * @param string $content  File or textarea content.
+	 * @param int    $group_id Target group ID.
+	 */
+	private function run_import( $content, $group_id ) {
+		if ( '' === trim( $content ) ) {
+			add_settings_error( 'nexura_redirects', 'import_empty', __( 'There is nothing to import. Choose a file or paste your redirects first.', 'nexura-redirects' ), 'error' );
+			return;
+		}
+		$count = Nexura_Redirects_Import_Export::import( $content, $group_id );
+		if ( $count ) {
+			/* translators: %d: number of redirects */
+			add_settings_error( 'nexura_redirects', 'import_success', sprintf( _n( '%d redirect imported successfully.', '%d redirects imported successfully.', $count, 'nexura-redirects' ), $count ), 'success' );
+		} else {
+			add_settings_error( 'nexura_redirects', 'import_none', __( 'No redirects were imported. They may already exist, or the format was not recognised.', 'nexura-redirects' ), 'warning' );
 		}
 	}
 
@@ -93,7 +105,7 @@ class Nexura_Redirects_Admin_Menu {
 			
 			// Ensure safe redirect only if not doing AJAX and not bulk activating.
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			if ( ! wp_doing_ajax() && ! isset( $_GET['activate-multi'] ) ) {
+			if ( ! wp_doing_ajax() && ! is_network_admin() && current_user_can( 'manage_options' ) && ! isset( $_GET['activate-multi'] ) ) {
 				wp_safe_redirect( admin_url( 'admin.php?page=nexura-redirects-setup' ) );
 				exit;
 			}
@@ -116,16 +128,26 @@ class Nexura_Redirects_Admin_Menu {
 		);
 
 		// Hidden Setup Wizard Page
-		add_submenu_page(
-			null, // Null parent makes it hidden from the menu
+		$wizard_hook = add_submenu_page(
+			'', // An empty parent hides it from the menu
 			__( 'Nexura Redirects Setup', 'nexura-redirects' ),
 			__( 'Setup Wizard', 'nexura-redirects' ),
 			'manage_options',
 			'nexura-redirects-setup',
 			array( $this, 'render_setup_wizard' )
 		);
+		add_action( 'load-' . $wizard_hook, array( $this, 'set_wizard_title' ) );
 		
 		// Additional subpages can be added as query arguments or tabs within the main page to keep it clean.
+	}
+
+	/**
+	 * WordPress cannot find a title for pages that are not in the menu, so set it here.
+	 */
+	public function set_wizard_title() {
+		global $title;
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Core leaves this empty for hidden pages.
+		$title = __( 'Nexura Redirects Setup', 'nexura-redirects' );
 	}
 
 	/**
@@ -156,6 +178,8 @@ class Nexura_Redirects_Admin_Menu {
 		<div class="wrap nexura-redirects-wrap">
 			<h1><?php esc_html_e( 'Nexura Redirects & Migration', 'nexura-redirects' ); ?></h1>
 			
+			<?php settings_errors( 'nexura_redirects' ); ?>
+
 			<h2 class="nav-tab-wrapper" style="margin-bottom: 20px;">
 				<?php foreach ( $tabs as $tab_slug => $tab_name ) : ?>
 					<a href="?page=nexura-redirects&tab=<?php echo esc_attr( $tab_slug ); ?>" class="nav-tab <?php echo $current_tab === $tab_slug ? 'nav-tab-active' : ''; ?>">
@@ -208,7 +232,6 @@ class Nexura_Redirects_Admin_Menu {
 				}
 				?>
 			</div>
-			<!-- Remove extra closing div -->
 
 				<!-- Right Sidebar for Cross Promotion -->
 				<?php
@@ -251,107 +274,60 @@ class Nexura_Redirects_Admin_Menu {
 	}
 
 	/**
+	 * Print a notice for the result of saving a redirect.
+	 *
+	 * @param int|WP_Error $result  Result.
+	 * @param string       $message Success message.
+	 */
+	private function print_result( $result, $message ) {
+		$error = is_wp_error( $result );
+		printf(
+			'<div class="notice %s is-dismissible"><p>%s</p></div>',
+			$error ? 'notice-error' : 'notice-success',
+			esc_html( $error ? $result->get_error_message() : $message )
+		);
+	}
+
+	/**
 	 * Render the Redirects tab using WP_List_Table.
 	 */
 	private function render_redirects_tab() {
 		global $wpdb;
 
+		// URLs are cleaned by the helper: sanitize_text_field() would strip encoded characters and regex syntax.
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
 		// Handle Add Redirect
+		$form = array();
 		if ( isset( $_POST['nexura_add_redirect'] ) && check_admin_referer( 'nexura_add_redirect_action', 'nexura_add_redirect_nonce' ) ) {
-			$source_url  = isset( $_POST['source_url'] ) ? sanitize_text_field( wp_unslash( $_POST['source_url'] ) ) : '';
-			$target_url  = isset( $_POST['target_url'] ) ? sanitize_text_field( wp_unslash( $_POST['target_url'] ) ) : '';
-			$is_regex    = ! empty( $_POST['url_regex'] );
-
-			// Ensure source URL is a relative path starting with / (skip if regex)
-			if ( ! $is_regex ) {
-				$source_url = wp_make_link_relative( $source_url );
-				if ( ! empty( $source_url ) && strpos( $source_url, '/' ) !== 0 ) {
-					$source_url = '/' . $source_url;
-				}
-			}
-			
-			// Target URL can be external; only make relative if internal
-			$target_host = wp_parse_url( $target_url, PHP_URL_HOST );
-			$current_host = wp_parse_url( home_url(), PHP_URL_HOST );
-			if ( empty( $target_host ) || $target_host === $current_host ) {
-				$target_url = wp_make_link_relative( $target_url );
-			}
-			$group_id    = isset( $_POST['group_id'] ) ? absint( $_POST['group_id'] ) : 1;
-			$match_type  = isset( $_POST['match_type'] ) ? sanitize_text_field( wp_unslash( $_POST['match_type'] ) ) : 'url';
-			if ( $is_regex && strpos( $match_type, 'regex' ) === false ) {
-				$match_type .= '_regex';
-			}
-			$status_code = isset( $_POST['status_code'] ) ? absint( $_POST['status_code'] ) : 301;
-			if ( ! in_array( $status_code, array( 301, 302, 303, 304, 307, 308 ), true ) ) {
-				$status_code = 301;
-			}
-
-			if ( ! empty( $source_url ) && ! empty( $target_url ) ) {
-				$table = $wpdb->prefix . 'nexura_redirects';
-				/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */ $wpdb->insert(
-					$table,
-					array(
-						'old_url'     => $source_url,
-						'new_url'     => $target_url,
-						'status_code' => $status_code,
-						'group_id'    => $group_id,
-						'match_type'  => $match_type,
-						'last_accessed' => current_time( 'mysql' ),
-					)
-				);
-				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Redirect added successfully.', 'nexura-redirects' ) . '</p></div>';
+			$form   = array(
+				'source'      => Nexura_Redirects_Helper::clean_text( wp_unslash( $_POST['source_url'] ?? '' ) ),
+				'target'      => Nexura_Redirects_Helper::clean_text( wp_unslash( $_POST['target_url'] ?? '' ) ),
+				'regex'       => ! empty( $_POST['url_regex'] ),
+				'status_code' => absint( $_POST['status_code'] ?? 301 ),
+				'group_id'    => absint( $_POST['group_id'] ?? 1 ),
+			);
+			$result = Nexura_Redirects_Helper::save_redirect( $form );
+			$this->print_result( $result, __( 'Redirect added successfully.', 'nexura-redirects' ) );
+			if ( ! is_wp_error( $result ) ) {
+				$form = array();
 			}
 		}
-		
+
 		// Handle Edit Redirect
 		if ( isset( $_POST['nexura_edit_redirect'] ) && check_admin_referer( 'nexura_edit_redirect_action', 'nexura_edit_redirect_nonce' ) ) {
-			$id = absint( $_POST['nexura_edit_redirect'] );
-			
-			$source_url  = isset( $_POST['edit_source_url'][$id] ) ? sanitize_text_field( wp_unslash( $_POST['edit_source_url'][$id] ) ) : '';
-			$target_url  = isset( $_POST['edit_target_url'][$id] ) ? sanitize_text_field( wp_unslash( $_POST['edit_target_url'][$id] ) ) : '';
-			$is_regex    = ! empty( $_POST['edit_url_regex'][$id] );
-
-			// Ensure source URL is a relative path starting with / (skip if regex)
-			if ( ! $is_regex ) {
-				$source_url = wp_make_link_relative( $source_url );
-				if ( ! empty( $source_url ) && strpos( $source_url, '/' ) !== 0 ) {
-					$source_url = '/' . $source_url;
-				}
-			}
-			
-			// Only make relative if internal
-			$target_host = wp_parse_url( $target_url, PHP_URL_HOST );
-			$current_host = wp_parse_url( home_url(), PHP_URL_HOST );
-			if ( empty( $target_host ) || $target_host === $current_host ) {
-				$target_url = wp_make_link_relative( $target_url );
-			}
-			$group_id    = isset( $_POST['edit_group_id'][$id] ) ? absint( $_POST['edit_group_id'][$id] ) : 1;
-			$match_type  = isset( $_POST['edit_match_type'][$id] ) ? sanitize_text_field( wp_unslash( $_POST['edit_match_type'][$id] ) ) : 'url';
-			if ( $is_regex && strpos( $match_type, 'regex' ) === false ) {
-				$match_type .= '_regex';
-			} elseif ( ! $is_regex ) {
-				$match_type = str_replace( '_regex', '', $match_type );
-			}
-			$status_code = isset( $_POST['edit_status_code'][$id] ) ? absint( $_POST['edit_status_code'][$id] ) : 301;
-			if ( ! in_array( $status_code, array( 301, 302, 303, 304, 307, 308 ), true ) ) {
-				$status_code = 301;
-			}
-
-			if ( ! empty( $source_url ) && ! empty( $target_url ) ) {
-				$table = $wpdb->prefix . 'nexura_redirects';
-				/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */ $wpdb->update(
-					$table,
-					array(
-						'old_url'     => $source_url,
-						'new_url'     => $target_url,
-						'status_code' => $status_code,
-						'group_id'    => $group_id,
-						'match_type'  => $match_type,
-					),
-					array( 'id' => $id )
-				);
-				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Redirect updated successfully.', 'nexura-redirects' ) . '</p></div>';
-			}
+			$id     = absint( $_POST['nexura_edit_redirect'] );
+			$result = Nexura_Redirects_Helper::save_redirect(
+				array(
+					'source'      => wp_unslash( $_POST['edit_source_url'][ $id ] ?? '' ),
+					'target'      => wp_unslash( $_POST['edit_target_url'][ $id ] ?? '' ),
+					'regex'       => ! empty( $_POST['edit_url_regex'][ $id ] ),
+					'status_code' => absint( $_POST['edit_status_code'][ $id ] ?? 301 ),
+					'group_id'    => absint( $_POST['edit_group_id'][ $id ] ?? 1 ),
+				),
+				$id
+			);
+			$this->print_result( $result, __( 'Redirect updated successfully.', 'nexura-redirects' ) );
 		}
 
 		if ( ! class_exists( 'WP_List_Table' ) ) {
@@ -365,11 +341,12 @@ class Nexura_Redirects_Admin_Menu {
 		// Pre-populate source URL if redirected from 404 list
 		$prefill_source_url = '';
 		if ( isset( $_GET['action'], $_GET['url'] ) && 'add_from_404' === $_GET['action'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$prefill_source_url = sanitize_text_field( wp_unslash( $_GET['url'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$prefill_source_url = Nexura_Redirects_Helper::clean_url( wp_unslash( $_GET['url'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		}
-
-		// Get Groups for dropdown
-		$groups = /* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */ $wpdb->get_results( "SELECT id, name FROM {$wpdb->prefix}nexura_redirect_groups ORDER BY name ASC" );
+		// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( isset( $form['source'] ) ) {
+			$prefill_source_url = $form['source'];
+		}
 		?>
 		
 		<form method="post">
@@ -394,74 +371,32 @@ class Nexura_Redirects_Admin_Menu {
 								<div style="margin-bottom: 8px;">
 									<input type="text" name="source_url" id="source_url" class="regular-text" style="width:100%;" value="<?php echo esc_attr( $prefill_source_url ); ?>" placeholder="<?php esc_attr_e( 'The relative URL you want to redirect from', 'nexura-redirects' ); ?>" required>
 								</div>
-								<div style="display: flex; gap: 15px; flex-wrap: wrap;">
-									<label style="font-weight: 600;"><input type="checkbox" name="url_regex" value="1"> <?php esc_html_e( 'Regular Expression (Regex)', 'nexura-redirects' ); ?></label>
-									<label style="font-weight: 600;"><input type="checkbox" name="url_ignore_slash" value="1"> <?php esc_html_e( 'Ignore Slash', 'nexura-redirects' ); ?></label>
-									<label style="font-weight: 600;"><input type="checkbox" name="url_ignore_case" value="1"> <?php esc_html_e( 'Ignore Case', 'nexura-redirects' ); ?></label>
-								</div>
-							</td>
-						</tr>
-						
-						<tr>
-							<th scope="row" style="font-weight: 600;"><label for="query_params"><?php esc_html_e( 'Query Parameters', 'nexura-redirects' ); ?></label></th>
-							<td>
-								<select name="query_params" id="query_params" style="max-width: 300px;">
-									<option value="exact"><?php esc_html_e( 'Exact match in any order', 'nexura-redirects' ); ?></option>
-									<option value="ignore"><?php esc_html_e( 'Ignore all query parameters', 'nexura-redirects' ); ?></option>
-									<option value="pass"><?php esc_html_e( 'Pass all query parameters to target', 'nexura-redirects' ); ?></option>
-								</select>
-							</td>
-						</tr>
-
-						<!-- Advanced Options (Toggled by Gear Icon) -->
-						<tr class="nexura-advanced-row" style="display: none;">
-							<th scope="row" style="font-weight: 600;"><label for="match_type"><?php esc_html_e( 'Match', 'nexura-redirects' ); ?></label></th>
-							<td>
-								<select name="match_type" id="match_type" style="max-width: 300px;">
-									<option value="url"><?php esc_html_e( 'URL only', 'nexura-redirects' ); ?></option>
-									<option value="url_and_login"><?php esc_html_e( 'URL and login status', 'nexura-redirects' ); ?></option>
-									<option value="url_and_role"><?php esc_html_e( 'URL and role/capability', 'nexura-redirects' ); ?></option>
-									<option value="url_and_referrer"><?php esc_html_e( 'URL and referrer', 'nexura-redirects' ); ?></option>
-									<option value="url_and_agent"><?php esc_html_e( 'URL and user agent', 'nexura-redirects' ); ?></option>
-									<option value="url_and_cookie"><?php esc_html_e( 'URL and cookie', 'nexura-redirects' ); ?></option>
-									<option value="url_and_ip"><?php esc_html_e( 'URL and IP', 'nexura-redirects' ); ?></option>
-									<option value="url_and_server"><?php esc_html_e( 'URL and server', 'nexura-redirects' ); ?></option>
-									<option value="url_and_header"><?php esc_html_e( 'URL and HTTP header', 'nexura-redirects' ); ?></option>
-								</select>
-							</td>
-						</tr>
-
-						<tr class="nexura-advanced-row" style="display: none;">
-							<th scope="row" style="font-weight: 600;"><label for="action_type"><?php esc_html_e( 'When matched', 'nexura-redirects' ); ?></label></th>
-							<td>
-								<select name="action_type" id="action_type" style="max-width: 200px; vertical-align: top;">
-									<option value="redirect"><?php esc_html_e( 'Redirect to URL', 'nexura-redirects' ); ?></option>
-									<option value="random"><?php esc_html_e( 'Redirect to random post', 'nexura-redirects' ); ?></option>
-									<option value="pass"><?php esc_html_e( 'Pass-through', 'nexura-redirects' ); ?></option>
-									<option value="404"><?php esc_html_e( 'Error (404)', 'nexura-redirects' ); ?></option>
-									<option value="ignore"><?php esc_html_e( 'Do nothing (ignore)', 'nexura-redirects' ); ?></option>
-								</select>
-								
-								<span id="nexura-http-code-wrap" style="margin-left: 10px;">
-									with HTTP code 
-									<select name="status_code" id="status_code" style="margin-left: 5px;">
-										<option value="301">301 - Moved Permanently</option>
-										<option value="302">302 - Found</option>
-										<option value="303">303 - See Other</option>
-										<option value="304">304 - Not Modified</option>
-										<option value="307">307 - Temporary Redirect</option>
-										<option value="308">308 - Permanent Redirect</option>
-									</select>
-								</span>
-								
-								<label style="margin-left: 15px;"><input type="checkbox" name="exclude_logs" value="1"> <?php esc_html_e( 'Exclude from logs', 'nexura-redirects' ); ?></label>
+								<label style="font-weight: 600;"><input type="checkbox" name="url_regex" value="1" <?php checked( ! empty( $form['regex'] ) ); ?>> <?php esc_html_e( 'Regular Expression (Regex)', 'nexura-redirects' ); ?></label>
+								<p class="description">
+									<?php
+									printf(
+										/* translators: %s: link to the Options tab */
+										esc_html__( 'Upper/lower case, trailing slash and query parameter handling is set for all redirects in %s.', 'nexura-redirects' ),
+										'<a href="' . esc_url( admin_url( 'admin.php?page=nexura-redirects&tab=options' ) ) . '">' . esc_html__( 'Options', 'nexura-redirects' ) . '</a>'
+									);
+									?>
+								</p>
 							</td>
 						</tr>
 
 						<tr id="nexura-target-url-row">
 							<th scope="row" style="font-weight: 600;"><label for="target_url"><?php esc_html_e( 'Target URL', 'nexura-redirects' ); ?></label></th>
 							<td>
-								<input type="text" name="target_url" id="target_url" class="regular-text" style="width: 100%;" placeholder="<?php esc_attr_e( 'The target URL you want to redirect, or auto-complete on post name or permalink.', 'nexura-redirects' ); ?>" required>
+								<input type="text" name="target_url" id="target_url" class="regular-text" style="width: 100%;" value="<?php echo esc_attr( isset( $form['target'] ) ? $form['target'] : '' ); ?>" placeholder="<?php esc_attr_e( '/new-page/ or https://example.com/page', 'nexura-redirects' ); ?>" required>
+							</td>
+						</tr>
+
+						<tr>
+							<th scope="row" style="font-weight: 600;"><label for="nexura_status_code"><?php esc_html_e( 'HTTP Code', 'nexura-redirects' ); ?></label></th>
+							<td>
+								<select name="status_code" id="nexura_status_code" style="max-width: 300px;">
+									<?php Nexura_Redirects_List_Table::status_options( isset( $form['status_code'] ) ? $form['status_code'] : 301 ); ?>
+								</select>
 							</td>
 						</tr>
 
@@ -469,13 +404,8 @@ class Nexura_Redirects_Admin_Menu {
 							<th scope="row" style="font-weight: 600;"><label for="group_id"><?php esc_html_e( 'Group', 'nexura-redirects' ); ?></label></th>
 							<td>
 								<select name="group_id" id="group_id" style="max-width: 300px;">
-									<optgroup label="WordPress">
-										<?php foreach ( $groups as $group ) : ?>
-											<option value="<?php echo esc_attr( $group->id ); ?>"><?php echo esc_html( $group->name ); ?></option>
-										<?php endforeach; ?>
-									</optgroup>
+									<?php Nexura_Redirects_Helper::group_options( isset( $form['group_id'] ) ? $form['group_id'] : 1 ); ?>
 								</select>
-								<label style="margin-left: 15px;">Position <input type="number" name="position" value="0" style="width: 60px;"></label>
 							</td>
 						</tr>
 					</tbody>
@@ -483,9 +413,6 @@ class Nexura_Redirects_Admin_Menu {
 				
 				<div style="display: flex; align-items: center; gap: 10px;">
 					<button type="submit" name="nexura_add_redirect" class="button button-primary"><?php esc_html_e( 'Add redirect', 'nexura-redirects' ); ?></button>
-					<a href="#" id="nexura-toggle-main-advanced" style="color: #2271b1; text-decoration: none;" title="<?php esc_attr_e( 'Toggle advanced options', 'nexura-redirects' ); ?>">
-						<span class="dashicons dashicons-admin-generic" style="font-size: 20px; margin-top: 4px;"></span>
-					</a>
 				</div>
 			</form>
 		</div>

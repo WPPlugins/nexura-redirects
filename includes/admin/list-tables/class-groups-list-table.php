@@ -33,7 +33,7 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 	protected function get_sortable_columns() {
 		return array(
 			'name'   => array( 'name', false ),
-			'module' => array( 'module_id', false ),
+			'module' => array( 'module', false ),
 		);
 	}
 
@@ -103,7 +103,7 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 		
 		// Group Name
 		echo '<tr>';
-		echo '<th scope="row" style="width: 150px; font-weight: 600; padding: 10px 0;"><label>Name</label></th>';
+		echo '<th scope="row" style="width: 150px; font-weight: 600; padding: 10px 0;"><label>' . esc_html__( 'Name', 'nexura-redirects' ) . '</label></th>';
 		echo '<td style="padding: 10px 0;">';
 		echo '<input type="text" name="edit_group_name[' . absint( $item['id'] ) . ']" value="' . esc_attr( $item['name'] ) . '" class="regular-text" style="width: 100%; max-width: none;" required>';
 		echo '</td>';
@@ -111,7 +111,7 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 
 		// Module
 		echo '<tr>';
-		echo '<th scope="row" style="width: 150px; font-weight: 600; padding: 10px 0;"><label>Module</label></th>';
+		echo '<th scope="row" style="width: 150px; font-weight: 600; padding: 10px 0;"><label>' . esc_html__( 'Module', 'nexura-redirects' ) . '</label></th>';
 		echo '<td style="padding: 10px 0;">';
 		echo '<select name="edit_group_module[' . absint( $item['id'] ) . ']" style="width: 100%; max-width: none;">';
 		$modules = array( 'wordpress' => 'WordPress', 'apache' => 'Apache', 'nginx' => 'Nginx' );
@@ -128,8 +128,8 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 		echo '</table>';
 		
 		echo '<p class="submit inline-edit-save" style="margin-bottom: 0; padding-bottom: 0;">';
-		echo '<button type="button" class="button cancel-inline-edit-group" data-id="' . absint( $item['id'] ) . '">Cancel</button> ';
-		echo '<button type="submit" name="nexura_edit_group" value="' . absint( $item['id'] ) . '" class="button button-primary">Save</button>';
+		echo '<button type="button" class="button cancel-inline-edit-group" data-id="' . absint( $item['id'] ) . '">' . esc_html__( 'Cancel', 'nexura-redirects' ) . '</button> ';
+		echo '<button type="submit" name="nexura_edit_group" value="' . absint( $item['id'] ) . '" class="button button-primary">' . esc_html__( 'Save', 'nexura-redirects' ) . '</button>';
 		wp_nonce_field( 'nexura_edit_group_action', 'nexura_edit_group_nonce', true, true );
 		echo '</p>';
 		
@@ -164,6 +164,7 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 		$this->_column_headers = array( $columns, $hidden, $sortable );
 		
 		$this->process_bulk_action();
+		Nexura_Redirects_Helper::prepare_list_table_request();
 		
 		// Query data with redirects count
 		$query = "SELECT g.id, g.name, g.module_id as module, (SELECT COUNT(id) FROM $table_redirects r WHERE r.group_id = g.id) as redirects FROM $table_groups g";
@@ -220,13 +221,23 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 		) );
 	}
 
+	/**
+	 * Delete a group and move its redirects to the default group.
+	 *
+	 * @param int $id Group ID.
+	 */
+	private function delete_group( $id ) {
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update( $wpdb->prefix . 'nexura_redirects', array( 'group_id' => 1 ), array( 'group_id' => $id ), array( '%d' ), array( '%d' ) );
+		$wpdb->delete( $wpdb->prefix . 'nexura_redirect_groups', array( 'id' => $id ), array( '%d' ) );
+		// phpcs:enable
+	}
+
 	private function process_bulk_action() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-
-		global $wpdb;
-		$table_groups = $wpdb->prefix . 'nexura_redirect_groups';
 
 		// Single delete
 		if ( 'delete' === $this->current_action() && isset( $_GET['group_id'] ) ) {
@@ -236,7 +247,7 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 			}
 			$group_id = absint( $_GET['group_id'] );
 			if ( $group_id && $group_id != 1 ) {
-				$wpdb->delete( $table_groups, array( 'id' => $group_id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$this->delete_group( $group_id );
 			}
 		}
 
@@ -250,7 +261,7 @@ class Nexura_Redirects_Groups_List_Table extends WP_List_Table {
 			$group_ids = array_map( 'absint', (array) wp_unslash( $_REQUEST['group_id'] ) );
 			foreach ( $group_ids as $id ) {
 				if ( $id != 1 ) { // Prevent deleting default group
-					$wpdb->delete( $table_groups, array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$this->delete_group( $id );
 				}
 			}
 		}

@@ -1,5 +1,12 @@
 jQuery(document).ready(function($) {
 
+	var i18n = window.nexuraRedirects || {};
+
+	// Redirect sources are typed by users, so they are always inserted as text.
+	function escapeHtml(value) {
+		return $('<div>').text(value).html();
+	}
+
 	// ==========================================
 	// 1. Site Tab Scripts (class-site-tab.php)
 	// ==========================================
@@ -11,7 +18,7 @@ jQuery(document).ready(function($) {
 		
 		var html = '<tr>' +
 			'<td><input type="text" name="site_aliases[]" value="" class="regular-text" style="width: 100%;" placeholder="e.g. new-alias.com"></td>' +
-			'<td><button type="button" class="button nexura-remove-alias">Remove</button></td>' +
+			'<td><button type="button" class="button nexura-remove-alias">' + escapeHtml(i18n.remove) + '</button></td>' +
 		'</tr>';
 		
 		$('#nexura-aliases-list').append(html);
@@ -23,46 +30,7 @@ jQuery(document).ready(function($) {
 		$(this).closest('tr').remove();
 		
 		if ( $('#nexura-aliases-list tr').length === 0 ) {
-			$('#nexura-aliases-list').append('<tr class="no-items"><td class="colspanchange" colspan="2">No aliases defined.</td></tr>');
-		}
-	});
-
-
-	// ==========================================
-	// 2. Admin Menu Scripts (class-admin-menu.php)
-	// ==========================================
-
-	// Toggle Source URL options dropdown
-	$('#nexura-source-options-toggle').on('click', function(e) {
-		e.preventDefault();
-		$('#nexura-source-options').toggle();
-	});
-
-	// Close dropdown when clicking outside
-	$(document).on('click', function(e) {
-		if (!$(e.target).closest('#nexura-source-options-toggle, #nexura-source-options').length) {
-			$('#nexura-source-options').hide();
-		}
-	});
-
-	// Toggle Main Advanced Options (Gear Icon)
-	$('#nexura-toggle-main-advanced').on('click', function(e) {
-		e.preventDefault();
-		$('.nexura-advanced-row').toggle();
-	});
-
-	// Handle "When matched" action change (Hide target URL if not needed)
-	$('#action_type').on('change', function() {
-		var val = $(this).val();
-		if ( val === 'redirect' || val === 'random' ) {
-			$('#nexura-target-url-row').show();
-			$('#nexura-http-code-wrap').show();
-		} else if ( val === 'pass' ) {
-			$('#nexura-target-url-row').show();
-			$('#nexura-http-code-wrap').hide();
-		} else { // 404, ignore
-			$('#nexura-target-url-row').hide();
-			$('#nexura-http-code-wrap').hide();
+			$('#nexura-aliases-list').append('<tr class="no-items"><td class="colspanchange" colspan="2">' + escapeHtml(i18n.noAliases) + '</td></tr>');
 		}
 	});
 
@@ -78,11 +46,11 @@ jQuery(document).ready(function($) {
 		var btn = $(this);
 		
 		if ( ! source ) {
-			alert('Please enter an Old URL.');
+			alert(i18n.enterOldUrl);
 			return;
 		}
 		
-		btn.text('Saving...').prop('disabled', true);
+		btn.text(i18n.saving).prop('disabled', true);
 		
 		$.post(ajaxurl, {
 			action: 'nexura_quick_add_redirect',
@@ -91,27 +59,29 @@ jQuery(document).ready(function($) {
 			target: target
 		}, function(response) {
 			if (response.success) {
-				btn.text('Saved!').removeClass('button-primary').addClass('button-secondary');
+				btn.text(i18n.saved).removeClass('button-primary').addClass('button-secondary');
 				
 				// If the empty message is there, remove it
 				var list = $('.nexura-existing-redirects ul');
 				list.find('.nexura-no-redirects').remove();
 				
 				// Add the new item to the UI list
-				list.append('<li style="margin-bottom: 5px;"><span style="color:#d63638;">' + source + '</span> &rarr; <span style="color:#00a32a;">' + target + '</span> <a href="#" class="nexura-delete-redirect" data-id="' + response.data.id + '" style="color:#b32d2e; text-decoration:none; margin-left:10px; font-size:12px;">[Remove]</a></li>');
+				list.append('<li style="margin-bottom: 5px;"><span style="color:#d63638;">' + escapeHtml(source) + '</span> &rarr; <span style="color:#00a32a;">' + escapeHtml(target) + '</span> <a href="#" class="nexura-delete-redirect" data-id="' + parseInt(response.data.id, 10) + '" style="color:#b32d2e; text-decoration:none; margin-left:10px; font-size:12px;">[' + escapeHtml(i18n.remove) + ']</a></li>');
 				
 				// Clear inputs
 				$('#nexura_quick_source').val('');
-				$('#nexura_quick_target').val('');
 				
 				setTimeout(function(){
-					btn.text('Add Redirect').prop('disabled', false).removeClass('button-secondary').addClass('button-primary');
+					btn.text(i18n.addRedirect).prop('disabled', false).removeClass('button-secondary').addClass('button-primary');
 				}, 2000);
 			} else {
-				var errorMsg = (response.data && response.data.message) ? response.data.message : (typeof response.data === 'string' ? response.data : 'Error occurred.');
+				var errorMsg = (response.data && response.data.message) ? response.data.message : (typeof response.data === 'string' ? response.data : i18n.error);
 				alert(errorMsg);
-				btn.text('Add Redirect').prop('disabled', false);
+				btn.text(i18n.addRedirect).prop('disabled', false);
 			}
+		}).fail(function() {
+			alert(i18n.error);
+			btn.text(i18n.addRedirect).prop('disabled', false);
 		});
 	});
 
@@ -120,7 +90,7 @@ jQuery(document).ready(function($) {
 		var btn = $(this);
 		var id = btn.data('id');
 		
-		if ( ! confirm('Are you sure you want to delete this redirect?') ) {
+		if ( ! confirm(i18n.confirmDelete) ) {
 			return;
 		}
 		
@@ -134,11 +104,11 @@ jQuery(document).ready(function($) {
 					$(this).remove();
 					var list = $('.nexura-existing-redirects ul');
 					if ( list.children('li').length === 0 ) {
-						list.append('<li class="nexura-no-redirects">No redirects found for this post yet.</li>');
+						list.append('<li class="nexura-no-redirects">' + escapeHtml(i18n.noRedirects) + '</li>');
 					}
 				});
 			} else {
-				alert('Failed to delete.');
+				alert(i18n.error);
 			}
 		});
 	});
@@ -198,12 +168,18 @@ document.addEventListener("DOMContentLoaded", function() {
 	// Setup Wizard Step 2
 	var dbStatusBadge = document.getElementById('db-status-badge');
 	if ( dbStatusBadge ) {
+		var tablesOk = dbStatusBadge.closest('.nexura-api-box').getAttribute('data-tables-ok') === '1';
 		setTimeout(function() {
+			if ( ! tablesOk ) {
+				dbStatusBadge.innerText = 'Failed';
+				document.getElementById('db-check-info').innerText = 'Some database tables could not be created. Please ask your host whether the database user has the CREATE permission, then reload this page.';
+				return;
+			}
 			dbStatusBadge.innerText = 'Working - 100%';
 			dbStatusBadge.className = 'nexura-badge success';
-			document.getElementById('db-check-info').innerHTML = '<span style="color: #10b981;">✓ All custom tables verified and working.</span><br>You will need at least one working environment to continue.';
+			document.getElementById('db-check-info').innerHTML = '<span style="color: #10b981;">✓ All custom tables verified and working.</span>';
 			document.getElementById('btn-continue-step-2').style.display = 'inline-block';
-		}, 2000);
+		}, 500);
 	}
 
 	// Setup Wizard Step 3

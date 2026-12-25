@@ -1,647 +1,917 @@
 # Copyright (C) 2026 Nexura Security
-# This file is distributed under the same license as the Nexura Redirects plugin.
+# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nexura Redirects 1.0.1\n"
-"Report-Msgid-Bugs-To: https://nexurasecurity.com/support\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
+"Project-Id-Version: Nexura Redirects 1.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/nexura-redirects\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-07-16T14:30:03+02:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: Custom PHP Script\n"
+"POT-Creation-Date: 2026-12-25T17:41:34+00:00\n"
 "X-Domain: nexura-redirects\n"
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:79
+msgid "There is nothing to import. Choose a file or paste your redirects first."
+msgstr ""
+
+#. translators: %d: number of redirects
+#: includes/admin/class-admin-menu.php:85
+#, php-format
+msgid "%d redirect imported successfully."
+msgid_plural "%d redirects imported successfully."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-admin-menu.php:87
+msgid "No redirects were imported. They may already exist, or the format was not recognised."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:121
+#: includes/admin/class-admin-menu.php:179
 msgid "Nexura Redirects & Migration"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-#: includes/admin/list-tables/class-groups-list-table.php
-#: includes/admin/list-tables/class-redirects-list-table.php
+#: includes/admin/class-admin-menu.php:122
+#: includes/admin/class-admin-menu.php:165
+#: includes/admin/list-tables/class-groups-list-table.php:28
 msgid "Redirects"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:133
+#: includes/admin/class-admin-menu.php:150
 msgid "Nexura Redirects Setup"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:134
 msgid "Setup Wizard"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-#: includes/admin/list-tables/class-groups-list-table.php
+#: includes/admin/class-admin-menu.php:166
 msgid "Groups"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:167
 msgid "Site"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-#: includes/admin/list-tables/class-logs-list-table.php
+#: includes/admin/class-admin-menu.php:168
+msgid "Migration"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:169
 msgid "Log"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:170
 msgid "404s"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-#: includes/admin/tabs/class-import-export-tab.php
+#: includes/admin/class-admin-menu.php:171
+#: includes/admin/tabs/class-import-export-tab.php:18
 msgid "Import"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-#: includes/admin/tabs/class-import-export-tab.php
+#: includes/admin/class-admin-menu.php:172
+#: includes/admin/tabs/class-import-export-tab.php:73
 msgid "Export"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:173
+#: includes/admin/class-admin-menu.php:380
 msgid "Options"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:174
 msgid "Support"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:175
 msgid "🛡️ Security"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:259
+msgid "Protect Your Website"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:260
+msgid "<strong>Nexura Security</strong> is the ultimate Web Application Firewall (WAF) and malware scanner for WordPress."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:263
+msgid "Block Brute Force Attacks"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:264
+msgid "Real-time Malware Scanning"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:265
+msgid "Login Protection & 2FA"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:270
+msgid "Install Nexura Security - Free"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:311
+#: includes/admin/class-post-meta-box.php:52
 msgid "Redirect added successfully."
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:330
+msgid "Redirect updated successfully."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:355
 msgid "Search Redirects"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:361
+#: includes/admin/class-admin-menu.php:415
 msgid "Add redirect"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-#: includes/admin/list-tables/class-logs-list-table.php
+#: includes/admin/class-admin-menu.php:369
+#: includes/admin/list-tables/class-logs-list-table.php:29
+#: includes/admin/list-tables/class-redirects-list-table.php:118
 msgid "Source URL"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:372
 msgid "The relative URL you want to redirect from"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-msgid "Regex"
+#: includes/admin/class-admin-menu.php:374
+#: includes/admin/list-tables/class-redirects-list-table.php:123
+msgid "Regular Expression (Regex)"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-msgid "Ignore Slash"
+#. translators: %s: link to the Options tab
+#: includes/admin/class-admin-menu.php:379
+#, php-format
+msgid "Upper/lower case, trailing slash and query parameter handling is set for all redirects in %s."
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-msgid "Ignore Case"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Query Parameters"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-#: includes/admin/tabs/class-options-tab.php
-msgid "Exact match in any order"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-#: includes/admin/tabs/class-options-tab.php
-msgid "Ignore all query parameters"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Pass all query parameters to target"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Match"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL only"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and login status"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and role/capability"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and referrer"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and user agent"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and cookie"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and IP"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and server"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "URL and HTTP header"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "When matched"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Redirect to URL"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Redirect to random post"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Pass-through"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Error (404)"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Do nothing (ignore)"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-msgid "Exclude from logs"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
-#: includes/admin/list-tables/class-logs-list-table.php
+#: includes/admin/class-admin-menu.php:388
+#: includes/admin/list-tables/class-logs-list-table.php:30
+#: includes/admin/list-tables/class-redirects-list-table.php:129
 msgid "Target URL"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-msgid "The target URL you want to redirect, or auto-complete on post name or permalink."
+#: includes/admin/class-admin-menu.php:390
+msgid "/new-page/ or https://example.com/page"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-#: includes/admin/list-tables/class-groups-list-table.php
+#: includes/admin/class-admin-menu.php:395
+#: includes/admin/list-tables/class-redirects-list-table.php:147
+msgid "HTTP Code"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:404
+#: includes/admin/list-tables/class-redirects-list-table.php:137
 msgid "Group"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
-msgid "Toggle advanced options"
-msgstr ""
-
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:435
 msgid "Monitor broken links (404s) on your site. Create a redirect directly from here."
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:439
 msgid "Search URLs"
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:482
 msgid "View logs for successful redirects, including User Agent and IP address."
 msgstr ""
 
-#: includes/admin/class-admin-menu.php
+#: includes/admin/class-admin-menu.php:486
 msgid "Search Logs"
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
+#: includes/admin/class-admin-menu.php:606
+msgid "Your Website is Protected"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:608
+msgid "Nexura Security is installed and actively monitoring your website against malware, brute force attacks, and vulnerabilities."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:612
+msgid "View Security Dashboard"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:621
+msgid "Nexura Security"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:622
+msgid "Enterprise-Grade Website Protection & Web Application Firewall"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:626
+msgid "Web Application Firewall"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:627
+msgid "Instantly block malicious traffic, SQL injections, and cross-site scripting (XSS) attacks before they ever reach your WordPress site."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:630
+msgid "Deep Malware Scanner"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:631
+msgid "Automatically scan your core files, themes, and plugins to detect hidden backdoors, shells, and known malware signatures."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:634
+msgid "Two-Factor Auth (2FA)"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:635
+msgid "Stop brute force attacks instantly. Enforce strong passwords and add an extra layer of security with built-in 2FA for administrators."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:641
+msgid "Why Your Site Needs Nexura Security"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:642
+msgid "We built Nexura Security to be incredibly lightweight while offering premium features that other plugins charge hundreds of dollars for."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:645
+msgid "Hide Login Page"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:646
+msgid "IP & Geo-Blocking"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:647
+msgid "Activity Logging"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:648
+msgid "File Change Detection"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:649
+msgid "Anti-Spam reCAPTCHA"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:650
+msgid "Database Protection"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:654
+msgid "100% Free"
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:655
+msgid "No locked features. No premium upsells. Just pure, uncompromised security."
+msgstr ""
+
+#: includes/admin/class-admin-menu.php:658
+msgid "Install Now"
+msgstr ""
+
+#: includes/admin/class-post-meta-box.php:35
+#: includes/admin/tabs/class-migration-tab.php:26
+msgid "Unauthorized user."
+msgstr ""
+
+#: includes/admin/class-post-meta-box.php:99
 msgid "Nexura Redirects"
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
+#: includes/admin/class-post-meta-box.php:122
 msgid "Instantly redirect this post to a new URL, or redirect an old URL to this post."
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
+#: includes/admin/class-post-meta-box.php:125
 msgid "Old URL (Redirect from)"
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
+#: includes/admin/class-post-meta-box.php:130
 msgid "Target URL (Redirect to)"
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
+#: includes/admin/class-post-meta-box.php:132
 msgid "By default, we redirect to this post. You can change this in the main dashboard."
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
+#: includes/admin/class-post-meta-box.php:136
+#: includes/admin/list-tables/class-404-list-table.php:75
+#: nexura-redirects.php:193
 msgid "Add Redirect"
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
+#: includes/admin/class-post-meta-box.php:140
 msgid "Redirects pointing to this post:"
 msgstr ""
 
-#: includes/admin/class-post-meta-box.php
-msgid "No redirects found for this post yet."
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "Secure your website from hackers, brute force attacks, and malicious bots. Nexura Security provides Enterprise-grade protection completely for free. No database bloat, no slowdowns."
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "Pre-Boot Web Application Firewall (WAF)"
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "Deep Malware & Backdoor Scanner"
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "Two-Factor Authentication (2FA)"
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "Zero Database Bloat & Lightning Fast"
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "Active"
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "Install Nexura Security for Free"
-msgstr ""
-
-#: includes/admin/class-recommended-plugins.php
-msgid "View Details"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-msgid "404 Error"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-msgid "404 Errors"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-msgid "URL"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-#: includes/admin/list-tables/class-redirects-list-table.php
-msgid "Hits"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-msgid "Last Seen"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-msgid "Last IP"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-#: includes/admin/list-tables/class-logs-list-table.php
-msgid "User Agent"
-msgstr ""
-
-#: includes/admin/list-tables/class-404-list-table.php
-msgid "Referrer"
-msgstr ""
-
-#: includes/admin/list-tables/class-groups-list-table.php
-#: includes/admin/tabs/class-groups-tab.php
-msgid "Name"
-msgstr ""
-
-#: includes/admin/list-tables/class-groups-list-table.php
-msgid "Module"
-msgstr ""
-
-#: includes/admin/list-tables/class-groups-list-table.php
-msgid "Delete"
-msgstr ""
-
-#: includes/admin/list-tables/class-logs-list-table.php
-#: includes/admin/tabs/class-options-tab.php
-msgid "Logs"
-msgstr ""
-
-#: includes/admin/list-tables/class-logs-list-table.php
-msgid "Date"
-msgstr ""
-
-#: includes/admin/list-tables/class-logs-list-table.php
-msgid "IP Address"
-msgstr ""
-
-#: includes/admin/list-tables/class-redirects-list-table.php
-msgid "Redirect"
-msgstr ""
-
-#: includes/admin/list-tables/class-redirects-list-table.php
-msgid "Old URL"
-msgstr ""
-
-#: includes/admin/list-tables/class-redirects-list-table.php
-msgid "New URL"
-msgstr ""
-
-#: includes/admin/list-tables/class-redirects-list-table.php
-msgid "Code"
-msgstr ""
-
-#: includes/admin/list-tables/class-redirects-list-table.php
-msgid "Last Accessed"
-msgstr ""
-
-#: includes/admin/tabs/class-groups-tab.php
-msgid "Group added successfully."
-msgstr ""
-
-#: includes/admin/tabs/class-groups-tab.php
-msgid "Search Groups"
-msgstr ""
-
-#: includes/admin/tabs/class-groups-tab.php
-msgid "Add Group"
-msgstr ""
-
-#: includes/admin/tabs/class-groups-tab.php
-msgid "Use groups to organise your redirects. Groups are assigned to a module, which affects how the redirects in that group work. If you are unsure then stick to the WordPress module."
-msgstr ""
-
-#: includes/admin/tabs/class-groups-tab.php
-msgid "Add"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Here you can import redirects from CSV, JSON, or Apache .htaccess files. If you are importing from another plugin, their export file may also work."
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Upload File"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Import to group:"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Upload"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Copy & Paste"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Paste your CSV or .htaccess rules below:"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Import Text"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Export your redirects and logs. You can export everything, or just a specific group."
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Export to:"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Group:"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Export Redirects"
-msgstr ""
-
-#: includes/admin/tabs/class-import-export-tab.php
-msgid "Export 404 Logs"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Options saved successfully."
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Redirect Logs"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "No logs"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "A day"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "A week"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "A month"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Forever"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "404 Logs"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "IP Logging"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Full IP logging"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Anonymized IP (GDPR)"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "No IP logging"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "URL Settings"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "URL Monitor"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Monitor changes to posts and pages (auto-redirect when permalink changes)"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Default URL Settings"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Case-insensitive match (e.g. /Post will match /post)"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Ignore trailing slashes (e.g. /post/ will match /post)"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Default Query Matching"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Pass query parameters to target"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Advanced & Server"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Apache .htaccess"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Update Options"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Delete Redirection"
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Selecting this option will delete all redirections, all logs, and any options associated with the plugin. Make sure this is what you want to do."
-msgstr ""
-
-#: includes/admin/tabs/class-options-tab.php
-msgid "Delete plugin data"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Site settings saved successfully."
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Options on this page can cause problems if used incorrectly. You can temporarily disable them to make changes if needed."
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Relocate Site"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Want to redirect the entire site? Enter a domain to redirect everything, except WordPress login and admin. Enabling this option will disable any site aliases or canonical settings."
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Relocate to domain:"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Site Aliases"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "A site alias is another domain that you want to be redirected to this site. For example, an old domain, or a subdomain. This will redirect all URLs, including WordPress login and admin."
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Aliased Domain"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Action"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "No aliases defined."
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/class-post-meta-box.php:152
+#: includes/admin/tabs/class-site-tab.php:88
+#: nexura-redirects.php:188
 msgid "Remove"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/class-post-meta-box.php:156
+#: nexura-redirects.php:196
+msgid "No redirects found for this post yet."
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:30
+msgid "Secure your website from hackers, brute force attacks, and malicious bots. Nexura Security provides Enterprise-grade protection completely for free. No database bloat, no slowdowns."
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:34
+msgid "Pre-Boot Web Application Firewall (WAF)"
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:35
+msgid "Deep Malware & Backdoor Scanner"
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:36
+msgid "Two-Factor Authentication (2FA)"
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:37
+msgid "Zero Database Bloat & Lightning Fast"
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:50
+msgid "Active"
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:56
+msgid "Install Nexura Security for Free"
+msgstr ""
+
+#: includes/admin/class-recommended-plugins.php:60
+msgid "View Details"
+msgstr ""
+
+#: includes/admin/class-setup-wizard.php:177
+msgid "Nexura Security Installed"
+msgstr ""
+
+#: includes/admin/class-setup-wizard.php:177
+msgid "Install Nexura Security (Recommended)"
+msgstr ""
+
+#: includes/admin/class-setup-wizard.php:180
+msgid "✅ Your website is completely safe and protected by Nexura Security!"
+msgstr ""
+
+#: includes/admin/class-setup-wizard.php:182
+msgid "Automatically install and activate our free Web Application Firewall (WAF) to protect your site against malware, SQL injections, and brute force attacks."
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:28
+msgid "URL"
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:29
+#: includes/admin/list-tables/class-redirects-list-table.php:31
+msgid "Hits"
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:30
+msgid "Last Seen"
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:31
+msgid "Last IP"
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:32
+#: includes/admin/list-tables/class-logs-list-table.php:32
+msgid "User Agent"
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:33
+msgid "Referrer"
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:76
+#: includes/admin/list-tables/class-404-list-table.php:84
+#: includes/admin/list-tables/class-groups-list-table.php:76
+#: includes/admin/list-tables/class-groups-list-table.php:150
+#: includes/admin/list-tables/class-logs-list-table.php:72
+#: includes/admin/list-tables/class-logs-list-table.php:80
+#: includes/admin/list-tables/class-redirects-list-table.php:74
+#: includes/admin/list-tables/class-redirects-list-table.php:173
+msgid "Delete"
+msgstr ""
+
+#: includes/admin/list-tables/class-404-list-table.php:104
+#: includes/admin/list-tables/class-404-list-table.php:117
+#: includes/admin/list-tables/class-groups-list-table.php:246
+#: includes/admin/list-tables/class-groups-list-table.php:258
+#: includes/admin/list-tables/class-logs-list-table.php:103
+#: includes/admin/list-tables/class-logs-list-table.php:115
+msgid "Security check failed."
+msgstr ""
+
+#: includes/admin/list-tables/class-groups-list-table.php:27
+#: includes/admin/list-tables/class-groups-list-table.php:106
+#: includes/admin/tabs/class-groups-tab.php:81
+msgid "Name"
+msgstr ""
+
+#: includes/admin/list-tables/class-groups-list-table.php:29
+#: includes/admin/list-tables/class-groups-list-table.php:114
+msgid "Module"
+msgstr ""
+
+#: includes/admin/list-tables/class-groups-list-table.php:66
+#: includes/admin/list-tables/class-redirects-list-table.php:73
+msgid "Edit"
+msgstr ""
+
+#: includes/admin/list-tables/class-groups-list-table.php:131
+#: includes/admin/list-tables/class-redirects-list-table.php:159
+msgid "Cancel"
+msgstr ""
+
+#: includes/admin/list-tables/class-groups-list-table.php:132
+#: includes/admin/list-tables/class-redirects-list-table.php:160
+msgid "Save"
+msgstr ""
+
+#: includes/admin/list-tables/class-logs-list-table.php:28
+msgid "Date"
+msgstr ""
+
+#: includes/admin/list-tables/class-logs-list-table.php:31
+msgid "IP Address"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:28
+msgid "Old URL"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:29
+msgid "New URL"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:30
+msgid "Code"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:32
+msgid "Last Accessed"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:87
+msgid "301 - Moved Permanently"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:88
+msgid "302 - Found"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:89
+msgid "303 - See Other"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:90
+msgid "307 - Temporary Redirect"
+msgstr ""
+
+#: includes/admin/list-tables/class-redirects-list-table.php:91
+msgid "308 - Permanent Redirect"
+msgstr ""
+
+#: includes/admin/tabs/class-groups-tab.php:32
+msgid "Group added successfully."
+msgstr ""
+
+#: includes/admin/tabs/class-groups-tab.php:53
+msgid "Group updated successfully."
+msgstr ""
+
+#: includes/admin/tabs/class-groups-tab.php:69
+msgid "Search Groups"
+msgstr ""
+
+#: includes/admin/tabs/class-groups-tab.php:75
+msgid "Add Group"
+msgstr ""
+
+#: includes/admin/tabs/class-groups-tab.php:76
+msgid "Use groups to organise your redirects. WordPress performs every redirect; the module is a label that helps you keep rules you want to export for Apache or Nginx together."
+msgstr ""
+
+#: includes/admin/tabs/class-groups-tab.php:90
+msgid "Add"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:19
+msgid "Here you can import redirects from CSV, JSON, or Apache .htaccess files. If you are importing from another plugin, their export file may also work."
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:24
+msgid "Upload File"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:31
+#: includes/admin/tabs/class-import-export-tab.php:52
+msgid "Import to group:"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:37
+msgid "Upload"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:44
+msgid "Copy & Paste"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:45
+msgid "Paste your CSV, JSON or .htaccess rules below:"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:58
+msgid "Import Text"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:74
+msgid "Export your redirects and logs. You can export everything, or just a specific group."
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:80
+msgid "Export to:"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:91
+msgid "Group:"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:94
+msgid "All Groups"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:102
+msgid "Export Redirects"
+msgstr ""
+
+#: includes/admin/tabs/class-import-export-tab.php:103
+msgid "Export 404 Logs"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:38
+msgid "Search string cannot be empty."
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:40
+msgid "Please select at least one database table."
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:45
+msgid "Dry Run Completed (No changes made)"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:45
+msgid "Search & Replace Completed Successfully!"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:50
+msgid "Tables Processed:"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:51
+msgid "Rows Checked:"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:52
+msgid "Rows Changed / Matched:"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:54
+msgid "Rows that could not be updated:"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:57
+msgid "Tables skipped (no primary key):"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:61
+msgid "To apply these changes permanently to your database, uncheck \"Dry Run\" and click Run again."
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:72
+msgid "Database Migration & Serialized Search Replace"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:74
+msgid "Safely migrate your WordPress database or replace domain names. Handles complex PHP serialized data for Elementor, Divi, theme options, and widgets without corrupting data."
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:83
+msgid "Search For (Old String / Domain)"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:89
+msgid "Replace With (New String / Domain)"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:95
+msgid "Select Tables"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:98
+msgid "Select All"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:99
+msgid "Deselect All"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:112
+msgid "GUIDs"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:116
+msgid "Do not change post GUIDs (recommended, so feed readers do not show old posts as new)"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:121
+msgid "Dry Run"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:125
+msgid "Dry Run (Test only - report matches without modifying database)"
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:127
+msgid "Highly recommended to test first. Always backup your database before performing live migration."
+msgstr ""
+
+#: includes/admin/tabs/class-migration-tab.php:135
+msgid "Run Search & Replace"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:58
+msgid "All Nexura Redirects data has been successfully reset."
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:71
+msgid "Options saved successfully."
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:88
+msgid "Logs"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:91
+msgid "Redirect Logs"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:94
+#: includes/admin/tabs/class-options-tab.php:107
+msgid "No logs"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:95
+#: includes/admin/tabs/class-options-tab.php:108
+msgid "A day"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:96
+#: includes/admin/tabs/class-options-tab.php:109
+msgid "A week"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:97
+#: includes/admin/tabs/class-options-tab.php:110
+msgid "A month"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:98
+#: includes/admin/tabs/class-options-tab.php:111
+msgid "Forever"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:100
+#: includes/admin/tabs/class-options-tab.php:113
+msgid "(time to keep logs for)"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:104
+msgid "404 Logs"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:117
+msgid "IP Logging"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:120
+msgid "Full IP logging"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:121
+msgid "Anonymized IP (GDPR)"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:122
+msgid "No IP logging"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:128
+msgid "URL Settings"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:131
+msgid "URL Monitor"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:135
+msgid "Monitor changes to posts and pages (auto-redirect when permalink changes)"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:140
+msgid "Default URL Settings"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:142
+msgid "Applies to all redirects."
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:145
+msgid "Case-insensitive match (e.g. /Post will match /post)"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:149
+msgid "Ignore trailing slashes (e.g. /post/ will match /post)"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:154
+msgid "Query Parameters"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:157
+msgid "Do not pass query parameters to target"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:158
+msgid "Pass query parameters to target"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:160
+msgid "A rule without parameters matches any query string. A rule with parameters needs the same ones, in any order, and takes priority."
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:166
+msgid "Update Options"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:171
+msgid "Delete Redirection"
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:172
+msgid "Selecting this option will delete all redirections, all logs, and any options associated with the plugin. Make sure this is what you want to do."
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:175
+msgid "Are you sure you want to delete everything? This cannot be undone."
+msgstr ""
+
+#: includes/admin/tabs/class-options-tab.php:176
+msgid "Delete plugin data"
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:35
+msgid "Site settings saved successfully."
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:53
+msgid "Options on this page can cause problems if used incorrectly. You can temporarily disable them to make changes if needed."
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:57
+msgid "Relocate Site"
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:58
+msgid "Want to redirect the entire site? Enter a domain to redirect everything, except WordPress login and admin. Enabling this option will disable any site aliases or canonical settings."
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:61
+msgid "Relocate to domain:"
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:69
+msgid "Site Aliases"
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:70
+msgid "A site alias is another domain that you want to be redirected to this site. For example, an old domain, or a subdomain. This will redirect all front-end URLs. WordPress login and admin are not affected."
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:74
+msgid "Aliased Domain"
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:75
+msgid "Action"
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:80
+#: nexura-redirects.php:189
+msgid "No aliases defined."
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:95
 msgid "Add Alias"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/tabs/class-site-tab.php:98
 msgid "Canonical Settings"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/tabs/class-site-tab.php:104
 msgid "Force a redirect from HTTP to HTTPS"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/tabs/class-site-tab.php:110
 msgid "Preferred domain:"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
+#. translators: %s: site host name
+#: includes/admin/tabs/class-site-tab.php:117
+#, php-format
+msgid "This preference is not active because it contradicts your Site Address (%s), which would cause an endless redirect. Change the address in Settings > General first."
+msgstr ""
+
+#: includes/admin/tabs/class-site-tab.php:125
 msgid "Don't set a preferred domain"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/tabs/class-site-tab.php:129
 msgid "Remove www from domain"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/tabs/class-site-tab.php:134
 msgid "Add www to domain"
 msgstr ""
 
-#: includes/admin/tabs/class-site-tab.php
-msgid "HTTP Headers"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Site headers are added across your site, including redirects. (Coming soon)"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Location"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "Header"
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
-msgid "No headers defined."
-msgstr ""
-
-#: includes/admin/tabs/class-site-tab.php
+#: includes/admin/tabs/class-site-tab.php:142
 msgid "Update Settings"
 msgstr ""
 
-#: nexura-redirects.php
+#: includes/class-helper.php:216
+msgid "Source and target URLs are both required."
+msgstr ""
+
+#: includes/class-helper.php:219
+msgid "The regular expression is not valid. Please check it and try again."
+msgstr ""
+
+#: includes/class-helper.php:225
+msgid "A redirect for this source URL already exists. Edit the existing one instead."
+msgstr ""
+
+#: includes/class-helper.php:247
+msgid "The redirect could not be saved to the database."
+msgstr ""
+
+#: nexura-redirects.php:190
+msgid "Please enter an Old URL."
+msgstr ""
+
+#: nexura-redirects.php:191
+msgid "Saving..."
+msgstr ""
+
+#: nexura-redirects.php:192
+msgid "Saved!"
+msgstr ""
+
+#: nexura-redirects.php:194
+msgid "An error occurred. Please try again."
+msgstr ""
+
+#: nexura-redirects.php:195
+msgid "Are you sure you want to delete this redirect?"
+msgstr ""
+
+#: nexura-redirects.php:208
 msgid "Settings"
 msgstr ""
 
-#: nexura-redirects.php
+#: nexura-redirects.php:209
 msgid "Get Nexura Security"
 msgstr ""
 
+#: nexura-redirects.php
+msgid "Nexura Redirects – 301 Redirects, 404 Monitor & DB Migration"
+msgstr ""
+
+#: nexura-redirects.php
+msgid "Database-safe Migration + Serialized Search & Replace + Auto Redirect + 404 Recovery in one ultra-fast, native WordPress plugin."
+msgstr ""

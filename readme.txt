@@ -1,129 +1,148 @@
 === Nexura Redirects – 301 Redirects, 404 Monitor & DB Migration ===
 Contributors: prokashsarker2026, nexurasecurity
-Tags: 301 redirect, 404 error log, redirection, search replace, url redirect
+Tags: redirect, 301 redirect, redirection, 404, search replace
 Requires at least: 5.6
-Tested up to: 7.1
-Stable tag: 1.1.2
+Tested up to: 7.2
+Stable tag: 1.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Fast 301 redirect manager, 404 error monitor & safe serialized search replace for WordPress. Fix broken links and migrate domains without losing SEO.
+301 redirect manager with 404 monitor, automatic redirects when a URL changes, regex rules, CSV import and serialized-safe search and replace.
 
 == Description ==
 
-### The Most Powerful WordPress Redirect & Migration Plugin
+**Nexura Redirects** is a lightweight **301 redirect manager**, **404 error monitor** and **database search and replace** tool for WordPress. Use it when you change permalinks, move to a new domain, clean up broken links or switch from another redirect plugin.
 
-**Nexura Redirects** is a lightweight, all-in-one **301 redirect manager**, **404 error monitor**, and **database migration** plugin built for WordPress. Whether you are migrating to a new domain, changing permalink structures, or recovering broken links — Nexura Redirects keeps your SEO rankings safe and your visitors happy.
+You manage everything from one screen in your dashboard. There is no account to create and no server configuration to edit.
 
-Stop losing traffic to broken links and 404 errors. Nexura Redirects automates the entire process with an intelligent **404 error logger**, automatic **301 redirections** on URL changes, and a serialization-safe **search and replace engine** that won't corrupt your database.
-
-Built for speed. Zero bloat. No third-party dependencies. Runs 100% natively inside your WordPress dashboard.
-
-### 🚀 Key Features
+### Key Features
 
 = 301 Redirect Manager =
-Create, edit, and manage **301, 302, 307, and 308 redirects** with a powerful admin interface. Supports bulk actions, inline editing, CSV/JSON import & export, and redirect groups for easy organization. Track hits and last-accessed timestamps for every redirect rule.
+Create, edit, search and delete **301, 302, 303, 307 and 308 redirects**. Send visitors to another page or to any external URL, sort rules into groups, and see how often and when each redirect was last used.
 
-= 404 Error Monitor & Logger =
-Automatically detect and log every **404 "Page Not Found" error** on your site. View the broken URL, visitor IP, user agent, and referrer. Quickly create a redirect from any 404 entry with one click — no traffic left behind.
+= 404 Error Monitor =
+Log every **404 "Page Not Found"** request with its URL, hit count, referrer, user agent and IP address. Turn any entry into a redirect with one click.
 
-= Auto-Redirect on URL Changes =
-Whenever a published post, page, or custom post type URL changes, Nexura Redirects **automatically creates a 301 redirect** from the old URL to the new one. No manual work required. Fully configurable from the Options panel.
+= Automatic Redirects When a URL Changes =
+Change the slug of a published post, page or public custom post type and a 301 redirect from the old URL is created for you. When a parent page moves, its **child pages are redirected too**.
 
-= Serialized Search & Replace =
-Safely migrate your WordPress database from one domain to another. Our advanced engine correctly handles **PHP serialized data** — recalculating string lengths so your Elementor layouts, theme options, widgets, and WooCommerce settings remain intact.
+= Regex Redirects =
+Redirect whole sections with regular expressions and capture groups (`$1`, `$2`). Patterns are checked when you save them, so a typo cannot silently break a rule.
 
-= Site Relocate & Canonical URLs =
-Redirect your entire site to a new domain with one setting. Force **HTTPS**, add or remove **www**, and configure **site aliases** so traffic from old domains is automatically redirected to your primary domain.
+= Serialized Search and Replace =
+Move your database from one domain to another. PHP serialized data keeps its correct string lengths, and URLs inside JSON, as used by **Elementor**, are replaced as well. A dry run shows what would change first.
 
-= Import & Export =
-Backup and restore your redirect rules using **CSV or JSON** format. Easily migrate redirect configurations between staging, development, and production environments.
+= Site Relocation, HTTPS and www =
+Redirect an entire site to a new domain, force **HTTPS** (also behind Cloudflare and other proxies), add or remove **www**, and point old domains to your main one with site aliases.
 
-= Privacy & GDPR Compliant Logging =
-Full control over what gets logged. Choose between **full IP**, **anonymized IP**, or **no IP logging**. Set independent retention policies for redirect logs and 404 logs. Delete all plugin data with a single click.
+= Import and Export =
+Import **CSV, JSON or Apache .htaccess** redirects. Export to CSV, JSON, Apache or Nginx rules, for all redirects or a single group.
 
-### 💡 Why Choose Nexura Redirects Over Other Plugins?
+= Privacy Controls =
+Store full IP addresses, anonymized ones or none. Choose separately how long redirect logs and 404 logs are kept; old entries are removed every day.
 
-* **Ultra-Lightweight** — No external API calls, no JavaScript frameworks, no bloat. Pure PHP + native WordPress APIs.
-* **Serialization-Safe Migration** — Unlike basic find-and-replace tools, we safely handle serialized arrays so Elementor, WPBakery, and theme customizer data never breaks.
-* **Complete Privacy Control** — GDPR-friendly IP anonymization, configurable log retention, and a "Delete All Data" button.
-* **One-Click 404 Recovery** — See a broken URL? Click once to create a redirect. Done.
-* **Developer Friendly** — Clean, well-documented codebase. Passes WordPress PHPCS standards. Hooks and filters for extensibility.
+### Problems It Solves
 
-### 🎯 Real-World Problems Nexura Solves for You
+* **"Too many redirects" (`ERR_TOO_MANY_REDIRECTS`):** chains such as A → B → A are detected and stopped before they reach the browser.
+* **Trailing slashes:** `/page` and `/page/` match the same rule.
+* **UTM and tracking parameters:** a redirect still works when `?utm_source=...` is added, and you can pass the parameters on to the target.
+* **Non-English URLs:** Bangla, Arabic, Japanese, Cyrillic and other scripts work, whether you type them normally or paste the encoded version.
+* **WordPress in a subdirectory:** rules work for sites installed in a folder such as `example.com/blog`.
+* **Growing log tables:** log retention keeps your database small.
 
-* **Trailing Slash Inconsistencies (`/page` vs `/page/`):** Visitors and crawlers often add or omit trailing slashes. Nexura evaluates both formats so your redirects never fail or trigger 404 errors.
-* **Preserving Paid Campaign UTM Tracking:** When redirecting landing pages, Nexura can pass all query parameters (`?utm_source=...`) directly to the destination URL, ensuring your Google Analytics and Meta Ads attribution remains accurate.
-* **Stopping Infinite Redirect Loops (`ERR_TOO_MANY_REDIRECTS`):** Built-in loop detection checks whether a target points to itself or relative cycles, preventing browser loop errors before they happen.
-* **1-Click Migration from Other Redirect Plugins:** Switching from John Godley's Redirection, Rank Math, Yoast SEO, or Simple 301 Redirects? Simply upload your exported CSV file. Nexura auto-detects header columns and regex patterns seamlessly.
-* **Zero Database Bloat on Shared Hosting:** Keep your database lean. Nexura includes an automated daily WP-Cron log pruner and configurable retention settings (none, day, week, month) to prevent server slowdowns.
-* **Broken Layouts During Domain Migrations:** Basic find-and-replace corrupts PHP serialized strings. Nexura's Serialized Search & Replace tool safely recalculates string lengths so Elementor, Divi, and WooCommerce never break.
+### Switching From Another Redirect Plugin
 
-### 🔒 Built With Data Safety in Mind
-
-Our Serialized Search & Replace tool is engineered to handle the most complex WordPress database structures. It recursively processes serialized arrays and objects, recalculating string lengths automatically. Your widgets, themes, page builders (Elementor, Divi, Beaver Builder), and WooCommerce product data remain perfectly intact during domain migrations.
-
-### 🌍 Translation Ready
-
-Nexura Redirects ships with full internationalization support and includes translations for 10+ languages: Bengali, German, French, Spanish, Italian, Portuguese (Brazil), Dutch, Russian, Japanese, and Arabic.
+Export your redirects as CSV and upload the file in the Import tab. Column names from **Redirection**, **Rank Math**, **Yoast SEO Premium** and similar plugins are recognised, including regex rules and status codes. Disabled rules and redirects you already have are skipped.
 
 == Installation ==
 
-1. Upload the `nexura-redirects` folder to your `/wp-content/plugins/` directory, or install it directly through **Plugins > Add New > Upload Plugin**.
-2. Activate **Nexura Redirects** from the WordPress Plugins screen.
-3. Navigate to the **Redirects** menu in your WordPress admin sidebar.
-4. Start creating 301 redirects, monitor 404 errors, or use the Migration tool to safely search and replace your database.
+1. In your dashboard go to **Plugins > Add New** and search for "Nexura Redirects", or upload the plugin ZIP file.
+2. Click **Install Now**, then **Activate**.
+3. Follow the short setup wizard.
+4. Open **Redirects** in the admin menu to add your first redirect.
 
 == Frequently Asked Questions ==
 
-= Does this plugin slow down my website? =
-No. Nexura Redirects is meticulously coded for performance. It uses efficient indexed database queries and WordPress object caching to ensure redirect lookups happen in under a millisecond. There is zero impact on your frontend page load speed.
+= How do I create a 301 redirect in WordPress? =
+Open **Redirects** in the admin menu, enter the old path (for example `/old-page/`) as Source URL and the new page as Target URL, then click **Add redirect**. The code 301 (Moved Permanently) is selected by default.
 
-= Will the Search and Replace tool break my Elementor pages? =
-Absolutely not. Our advanced Search and Replace engine safely handles PHP serialized data by recursively unserializing, replacing, and re-serializing with correct string length calculations. Your Elementor layouts, theme settings, widgets, and WooCommerce data remain perfectly intact.
+= Why is my redirect not working? =
+Check these first:
 
-= Can I redirect old URLs to external domains? =
-Yes. You can set up redirects to point to any internal page on your site, or to any external URL on a different domain.
+1. Clear your page cache and CDN cache. A cached page is served before WordPress runs.
+2. Test in a private window. Browsers remember 301 redirects.
+3. Make sure no other redirect plugin or server rule handles the same URL.
+4. Rules cannot apply to real files on the server, such as images or PDFs, because those requests normally do not reach WordPress.
 
-= Does it automatically track 404 errors? =
-Yes. The 404 Error Monitor logs every request that results in a "Not Found" error, including the visitor IP, user agent, and referrer. You can review this log and create redirects directly from the 404 list with one click.
+= How do I fix "too many redirects"? =
+Nexura Redirects stops loops between its own rules. If the error remains, look for a second plugin, an `.htaccess` rule or a CDN setting that redirects the same URL, and check that both addresses in **Settings > General** use the right protocol and domain.
 
-= Can I disable the 404 Monitor to save database space? =
-Yes. You can set the 404 log retention to "No logs" in the Options tab. You can also independently control redirect log retention and IP logging preferences.
-
-= Is Nexura Redirects GDPR compliant? =
-Yes. You have full control over IP logging — choose between full IP, anonymized IP (using WordPress's native `wp_privacy_anonymize_ip()`), or no IP logging at all. You can also delete all stored plugin data with a single button click.
-
-= What happens if I uninstall the plugin? =
-Uninstalling the plugin via the WordPress dashboard will safely drop all custom database tables (redirects, groups, redirect logs, 404 logs) and delete all plugin options from the database, leaving zero orphaned data behind.
-
-= Can I import redirects from another plugin? =
-Yes! Nexura Redirects provides universal CSV/JSON import compatibility. You can directly upload exported CSV files from John Godley's Redirection, Rank Math, Yoast SEO Premium, Simple 301 Redirects, or 301 Redirects by WebFactory. The importer automatically detects column headers and regex flags.
-
-= How does Nexura handle trailing slashes (/)? =
-Nexura includes smart trailing slash tolerance by default. A rule created for `/example` will match both `/example` and `/example/` (and vice-versa), eliminating broken redirects caused by trailing slash discrepancies.
-
-= Will my marketing campaign UTM tracking parameters be preserved during redirection? =
-Yes. In the Options tab under Default Query Matching, select "Pass query parameters to target". Any parameters attached to the request (such as `?utm_source=facebook&utm_campaign=spring`) will automatically be appended to the destination URL.
-
-= How does Nexura protect against infinite redirect loops? =
-Nexura compares the normalized relative path and host of the destination against the incoming request before executing the redirect. If the target matches the current requested URL, the redirection is stopped safely, preventing `ERR_TOO_MANY_REDIRECTS` browser errors.
+= Can I redirect to another domain? =
+Yes. Enter the full address, for example `https://example.com/page`, as the target.
 
 = Does it support regex or wildcard redirects? =
-Yes! Nexura Redirects fully supports regular expression (regex) matching with capture groups ($1, $2, etc.) for advanced redirection patterns. You can easily enable regex for any rule with the checkbox.
+Yes. Tick **Regular Expression (Regex)** and use a pattern such as `^/blog/(.*)` with the target `/news/$1`.
+
+= Will UTM parameters be kept? =
+Choose **Pass query parameters to target** in the Options tab and parameters such as `?utm_source=facebook` are added to the target URL.
+
+= Can I redirect all 404 pages automatically? =
+No. Sending every missing page to the homepage is treated as a soft 404 by search engines. Use the 404 log to redirect the URLs that matter to a relevant page.
+
+= Will the search and replace break Elementor pages? =
+It is built to keep them intact: serialized data is rewritten with correct lengths and JSON data is handled too. Damaged data is left unchanged. As with any database tool, make a backup and run the dry run first, then use Elementor's **Regenerate CSS** tool afterwards.
+
+= Does the plugin slow down my website? =
+Redirects are looked up with indexed database queries, and only on front-end pages. No scripts or styles are loaded for visitors.
+
+= Can I turn off the logs? =
+Yes. Set redirect logs or 404 logs to "No logs" in the Options tab.
+
+= Is it GDPR friendly? =
+You control what is stored: full, anonymized or no IP addresses, and how long logs are kept. All data can be deleted with one button.
+
+= What happens when I uninstall the plugin? =
+Its tables and settings are removed. Export your redirects first if you want to keep them. Settings of other Nexura plugins are not touched.
 
 == Screenshots ==
 
-1. **Redirects Manager** — Create, edit, and manage all your 301/302/307/308 redirects from a clean, familiar WordPress admin interface.
-2. **404 Error Monitor** — Automatically log broken URLs with visitor details. One-click redirect creation from any 404 entry.
-3. **Groups** — Organize your redirects into logical groups (WordPress, Apache, Nginx) for easy management.
-4. **Import & Export** — Backup and restore redirect rules using CSV or JSON. Migrate between environments effortlessly.
-5. **Site Settings** — Relocate your entire site, force HTTPS, configure canonical domains, and manage site aliases.
-6. **Options Panel** — Configure log retention, IP privacy, auto-redirect behavior, and advanced matching preferences.
-7. **Setup Wizard** — A guided setup wizard helps new users configure the plugin in seconds.
+1. Redirects: add, edit and search your 301, 302, 303, 307 and 308 redirects.
+2. 404 monitor: see broken URLs and create a redirect with one click.
+3. Search and replace: migrate a domain with a dry run first.
+4. Import redirects from CSV, JSON or .htaccess.
+5. Site settings: relocation, aliases, HTTPS and preferred domain.
+6. Options: log retention, IP privacy and matching behaviour.
 
 == Changelog ==
+
+= 1.2.0 =
+* Important fix: Search and Replace could overwrite rows in tables with a combined primary key. Every row is now updated individually.
+* Important fix: "Delete plugin data" and uninstalling no longer remove the settings of other Nexura plugins.
+* Security: Search and Replace no longer creates PHP objects from database content.
+* Security: Regex captures can no longer turn a local target into a redirect to another domain.
+* Security: The setup wizard only installs a plugin for users allowed to install plugins, and only when they tick the box.
+* Security: 404 log exports are protected against spreadsheet formulas.
+* New: URLs inside JSON, such as Elementor data, are replaced during a migration.
+* New: Child pages are redirected when the slug of their parent changes.
+* New: Import .htaccess rules, Redirection JSON files, and Rank Math and Yoast CSV files with their status codes and regex rules.
+* New: Export Apache and Nginx rules, and export a single group.
+* New: Option to leave post GUIDs unchanged during search and replace.
+* Fix: Redirect loops across several rules are detected.
+* Fix: Bangla, Arabic and other encoded URLs are saved and matched correctly.
+* Fix: Regex patterns starting with a slash work, and invalid patterns are rejected.
+* Fix: Force HTTPS no longer loops behind Cloudflare Flexible SSL or a load balancer.
+* Fix: A preferred domain that contradicts the Site Address no longer causes a loop.
+* Fix: Rules with query parameters take priority, and parameters match in any order.
+* Fix: The case-insensitive option can now be turned off.
+* Fix: Visits with very long user agents or referrers are logged, and the first 404 counts as one hit.
+* Fix: CSV files with a byte order mark, semicolons or no header row are imported completely, and uploads work on Windows servers.
+* Fix: Results of an import are shown, and searches are kept when changing pages.
+* Fix: Targets such as `example.com/page` or a path on a subdirectory install are saved as working URLs.
+* Fix: Deleting a group moves its redirects to the default group.
+* Fix: Tables are created and upgraded on multisite and after background updates.
+* Tweak: Removed form fields that had no effect.
+* Tweak: Compatible with WordPress 7.2 and the CSV changes in PHP 8.4.
 
 = 1.1.2 =
 * Fix: Prevented MySQL strict mode (NO_ZERO_DATE) errors during table creation on modern MySQL 5.7+ / 8.0+ and MariaDB.
@@ -158,11 +177,5 @@ Yes! Nexura Redirects fully supports regular expression (regex) matching with ca
 
 == Upgrade Notice ==
 
-= 1.1.2 =
-Recommended upgrade. Includes crucial database optimizations, modern MySQL strict mode compatibility, Cloudflare visitor IP logging support, and enhanced security hardening.
-
-= 1.1.1 =
-Includes important fixes for site relocation settings, auto-redirect monitoring, and SQL performance.
-
-= 1.1.0 =
-Major update introducing 10 language translations, UI performance enhancements, and expanded SEO compatibility.
+= 1.2.0 =
+Important: fixes data loss in Search and Replace on some tables, keeps other Nexura plugins' settings on uninstall, stops redirect loops and adds WordPress 7.2 support.

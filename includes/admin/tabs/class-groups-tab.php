@@ -73,7 +73,7 @@ class Nexura_Redirects_Groups_Tab {
 
 		<div class="nexura-add-group-form">
 			<h3><?php esc_html_e( 'Add Group', 'nexura-redirects' ); ?></h3>
-			<p class="description" style="margin-bottom: 15px;"><?php esc_html_e( 'Use groups to organise your redirects. Groups are assigned to a module, which affects how the redirects in that group work. If you are unsure then stick to the WordPress module.', 'nexura-redirects' ); ?></p>
+			<p class="description" style="margin-bottom: 15px;"><?php esc_html_e( 'Use groups to organise your redirects. WordPress performs every redirect; the module is a label that helps you keep rules you want to export for Apache or Nginx together.', 'nexura-redirects' ); ?></p>
 			
 			<form method="post" action="">
 				<?php wp_nonce_field( 'nexura_add_group_action', 'nexura_add_group_nonce' ); ?>

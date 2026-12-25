@@ -35,48 +35,24 @@ class Nexura_Redirects_Post_Meta_Box {
 			wp_send_json_error( array( 'message' => esc_html__( 'Unauthorized user.', 'nexura-redirects' ) ) );
 		}
 
-		$source = isset( $_POST['source'] ) ? sanitize_text_field( wp_unslash( $_POST['source'] ) ) : '';
-		$target = isset( $_POST['target'] ) ? sanitize_text_field( wp_unslash( $_POST['target'] ) ) : '';
-
-		if ( empty( $source ) || empty( $target ) ) {
-			wp_send_json_error( array( 'message' => esc_html__( 'Source or target is empty.', 'nexura-redirects' ) ) );
-		}
-
-		global $wpdb;
-		$table = $wpdb->prefix . 'nexura_redirects';
-
-		$source = wp_make_link_relative( $source );
-		if ( ! empty( $source ) && strpos( $source, '/' ) !== 0 ) {
-			$source = '/' . $source;
-		}
-
-		// Only make relative if internal
-		$target_host = wp_parse_url( $target, PHP_URL_HOST );
-		$current_host = wp_parse_url( home_url(), PHP_URL_HOST );
-		if ( empty( $target_host ) || $target_host === $current_host ) {
-			$target = wp_make_link_relative( $target );
-		}
-
-		/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching */
-		$inserted = $wpdb->insert(
-			$table,
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Cleaned by the helper.
+		$id = Nexura_Redirects_Helper::save_redirect(
 			array(
-				'old_url'     => $source,
-				'new_url'     => $target,
-				'status_code' => 301,
-				'group_id'    => 1,
-				'match_type'  => 'url',
-				'last_accessed' => current_time( 'mysql' ),
-			),
-			array( '%s', '%s', '%d', '%d', '%s', '%s' )
+				'source' => wp_unslash( $_POST['source'] ?? '' ),
+				'target' => wp_unslash( $_POST['target'] ?? '' ),
+			)
 		);
+		// phpcs:enable
 
-		if ( $inserted ) {
-			$insert_id = $wpdb->insert_id;
-			wp_send_json_success( array( 'message' => esc_html__( 'Redirect added successfully.', 'nexura-redirects' ), 'id' => $insert_id ) );
-		} else {
-			wp_send_json_error( array( 'message' => esc_html__( 'Database error.', 'nexura-redirects' ) ) );
+		if ( is_wp_error( $id ) ) {
+			wp_send_json_error( array( 'message' => esc_html( $id->get_error_message() ) ) );
 		}
+		wp_send_json_success(
+			array(
+				'message' => esc_html__( 'Redirect added successfully.', 'nexura-redirects' ),
+				'id'      => $id,
+			)
+		);
 	}
 
 	/**
@@ -112,12 +88,12 @@ class Nexura_Redirects_Post_Meta_Box {
 	 * Add the meta box to posts and pages.
 	 */
 	public function add_meta_box() {
-		$screens = array( 'post', 'page' );
-		
-		// Check if URL Monitor is enabled in Options
-		$url_monitor_enabled = get_option( 'nexura_url_monitor', 1 );
-		
-		foreach ( $screens as $screen ) {
+		// The box saves through an administrator-only endpoint, so other roles have no use for it.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		foreach ( array( 'post', 'page' ) as $screen ) {
 			add_meta_box(
 				'nexura_redirects_meta_box',                 // Unique ID
 				__( 'Nexura Redirects', 'nexura-redirects' ), // Box title
@@ -173,7 +149,7 @@ class Nexura_Redirects_Post_Meta_Box {
 						foreach ( $redirects as $redirect ) {
 							echo '<li style="margin-bottom: 5px;">';
 							echo '<span style="color:#d63638;">' . esc_html( $redirect->old_url ) . '</span> &rarr; <span style="color:#00a32a;">' . esc_html( $redirect->new_url ) . '</span>';
-							echo ' <a href="#" class="nexura-delete-redirect" data-id="' . esc_attr( $redirect->id ) . '" style="color:#b32d2e; text-decoration:none; margin-left:10px; font-size:12px;">[Remove]</a>';
+							echo ' <a href="#" class="nexura-delete-redirect" data-id="' . esc_attr( $redirect->id ) . '" style="color:#b32d2e; text-decoration:none; margin-left:10px; font-size:12px;">[' . esc_html__( 'Remove', 'nexura-redirects' ) . ']</a>';
 							echo '</li>';
 						}
 					} else {

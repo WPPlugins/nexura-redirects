@@ -38,7 +38,8 @@ class Nexura_Redirects_DB_Schema {
 			last_accessed datetime DEFAULT NULL,
 			PRIMARY KEY  (id),
 			KEY old_url (old_url(191)),
-			KEY group_id (group_id)
+			KEY group_id (group_id),
+			KEY match_type (match_type)
 		) $charset_collate;";
 
 		// 2. Groups Table
@@ -60,7 +61,8 @@ class Nexura_Redirects_DB_Schema {
 			referrer varchar(255) DEFAULT NULL,
 			created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
 			PRIMARY KEY  (id),
-			KEY redirect_id (redirect_id)
+			KEY redirect_id (redirect_id),
+			KEY created_at (created_at)
 		) $charset_collate;";
 
 		// 4. 404 Logs Table
@@ -73,7 +75,8 @@ class Nexura_Redirects_DB_Schema {
 			user_agent varchar(255) DEFAULT NULL,
 			referrer varchar(255) DEFAULT NULL,
 			PRIMARY KEY  (id),
-			KEY url (url(191))
+			KEY url (url(191)),
+			KEY last_seen (last_seen)
 		) $charset_collate;";
 
 		dbDelta( $sql_redirects );

@@ -47,9 +47,10 @@ class Nexura_Redirects_Options_Tab {
 				array( '%d', '%s', '%s' )
 			);
 
-			// Delete all plugin options
-			/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.NotPrepared */
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}options WHERE option_name LIKE 'nexura\_%'" );
+			// Delete only our own options: other Nexura plugins use the same prefix.
+			foreach ( Nexura_Redirects_Helper::OPTIONS as $option ) {
+				delete_option( $option );
+			}
 
 			// Restore installed version so update check works cleanly
 			update_option( 'nexura_redirects_version', NEXURA_REDIRECTS_VERSION );
@@ -66,7 +67,6 @@ class Nexura_Redirects_Options_Tab {
 			update_option( 'nexura_default_case_insensitive', isset( $_POST['default_case_insensitive'] ) ? 1 : 0 );
 			update_option( 'nexura_default_ignore_slash', isset( $_POST['default_ignore_slash'] ) ? 1 : 0 );
 			update_option( 'nexura_default_query_matching', sanitize_text_field( wp_unslash( $_POST['default_query_matching'] ?? '' ) ) );
-			update_option( 'nexura_apache_htaccess_path', sanitize_text_field( wp_unslash( $_POST['apache_htaccess_path'] ?? '' ) ) );
 			
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Options saved successfully.', 'nexura-redirects' ) . '</p></div>';
 		}
@@ -79,7 +79,6 @@ class Nexura_Redirects_Options_Tab {
 		$case_insensitive       = get_option( 'nexura_default_case_insensitive', 1 );
 		$ignore_slash           = get_option( 'nexura_default_ignore_slash', 1 );
 		$query_matching         = get_option( 'nexura_default_query_matching', 'exact' );
-		$apache_htaccess_path   = get_option( 'nexura_apache_htaccess_path', '' );
 
 		?>
 		<div class="nexura-options-form">
@@ -98,7 +97,7 @@ class Nexura_Redirects_Options_Tab {
 								<option value="month" <?php selected( $redirect_log_retention, 'month' ); ?>><?php esc_html_e( 'A month', 'nexura-redirects' ); ?></option>
 								<option value="forever" <?php selected( $redirect_log_retention, 'forever' ); ?>><?php esc_html_e( 'Forever', 'nexura-redirects' ); ?></option>
 							</select>
-							<span class="description">(time to keep logs for)</span>
+							<span class="description"><?php esc_html_e( '(time to keep logs for)', 'nexura-redirects' ); ?></span>
 						</td>
 					</tr>
 					<tr>
@@ -111,7 +110,7 @@ class Nexura_Redirects_Options_Tab {
 								<option value="month" <?php selected( $log_404_retention, 'month' ); ?>><?php esc_html_e( 'A month', 'nexura-redirects' ); ?></option>
 								<option value="forever" <?php selected( $log_404_retention, 'forever' ); ?>><?php esc_html_e( 'Forever', 'nexura-redirects' ); ?></option>
 							</select>
-							<span class="description">(time to keep logs for)</span>
+							<span class="description"><?php esc_html_e( '(time to keep logs for)', 'nexura-redirects' ); ?></span>
 						</td>
 					</tr>
 					<tr>
@@ -140,7 +139,7 @@ class Nexura_Redirects_Options_Tab {
 					<tr>
 						<th><label><?php esc_html_e( 'Default URL Settings', 'nexura-redirects' ); ?></label></th>
 						<td>
-							<p class="description" style="margin-top:0; margin-bottom:10px;">Applies to all redirections unless configured otherwise.</p>
+							<p class="description" style="margin-top:0; margin-bottom:10px;"><?php esc_html_e( 'Applies to all redirects.', 'nexura-redirects' ); ?></p>
 							<label>
 								<input type="checkbox" name="default_case_insensitive" value="1" <?php checked( $case_insensitive, 1 ); ?>>
 								<?php esc_html_e( 'Case-insensitive match (e.g. /Post will match /post)', 'nexura-redirects' ); ?>
@@ -152,24 +151,13 @@ class Nexura_Redirects_Options_Tab {
 						</td>
 					</tr>
 					<tr>
-						<th><label for="default_query_matching"><?php esc_html_e( 'Default Query Matching', 'nexura-redirects' ); ?></label></th>
+						<th><label for="default_query_matching"><?php esc_html_e( 'Query Parameters', 'nexura-redirects' ); ?></label></th>
 						<td>
 							<select name="default_query_matching" id="default_query_matching">
-								<option value="exact" <?php selected( $query_matching, 'exact' ); ?>><?php esc_html_e( 'Exact match in any order', 'nexura-redirects' ); ?></option>
-								<option value="ignore" <?php selected( $query_matching, 'ignore' ); ?>><?php esc_html_e( 'Ignore all query parameters', 'nexura-redirects' ); ?></option>
+								<option value="exact" <?php selected( 'pass' !== $query_matching ); ?>><?php esc_html_e( 'Do not pass query parameters to target', 'nexura-redirects' ); ?></option>
 								<option value="pass" <?php selected( $query_matching, 'pass' ); ?>><?php esc_html_e( 'Pass query parameters to target', 'nexura-redirects' ); ?></option>
 							</select>
-						</td>
-					</tr>
-				</table>
-
-				<h3 style="margin-top: 30px;"><?php esc_html_e( 'Advanced & Server', 'nexura-redirects' ); ?></h3>
-				<table class="nexura-options-table">
-					<tr>
-						<th><label for="apache_htaccess_path"><?php esc_html_e( 'Apache .htaccess', 'nexura-redirects' ); ?></label></th>
-						<td>
-							<input type="text" name="apache_htaccess_path" id="apache_htaccess_path" value="<?php echo esc_attr( $apache_htaccess_path ); ?>" class="regular-text" style="width: 100%; max-width: 400px;">
-							<p class="description">Redirects added to an Apache group can be saved to an .htaccess file by adding the full path here.</p>
+							<p class="description"><?php esc_html_e( 'A rule without parameters matches any query string. A rule with parameters needs the same ones, in any order, and takes priority.', 'nexura-redirects' ); ?></p>
 						</td>
 					</tr>
 				</table>
@@ -184,7 +172,7 @@ class Nexura_Redirects_Options_Tab {
 				<p class="description" style="color: #6c6c6c; margin: 0 0 16px 0; font-size: 13px;"><?php esc_html_e( 'Selecting this option will delete all redirections, all logs, and any options associated with the plugin. Make sure this is what you want to do.', 'nexura-redirects' ); ?></p>
 				<form method="post" action="">
 					<?php wp_nonce_field( 'nexura_delete_data_action', 'nexura_delete_data_nonce' ); ?>
-					<button type="submit" name="nexura_delete_data" class="button" style="background: #dc3232; border-color: #b02828; color: #fff; font-weight: 600; padding: 4px 16px;" onclick="if(!confirm('<?php esc_attr_e( 'Are you sure you want to delete everything? This cannot be undone.', 'nexura-redirects' ); ?>')) return false;">
+					<button type="submit" name="nexura_delete_data" class="button" style="background: #dc3232; border-color: #b02828; color: #fff; font-weight: 600; padding: 4px 16px;" onclick="return confirm('<?php echo esc_js( __( 'Are you sure you want to delete everything? This cannot be undone.', 'nexura-redirects' ) ); ?>');">
 						<?php esc_html_e( 'Delete plugin data', 'nexura-redirects' ); ?>
 					</button>
 				</form>

@@ -1,7 +1,9 @@
 <?php
 /**
  * Import & Export Class.
- * Handles migrating redirects via CSV and JSON.
+ * Handles migrating redirects via CSV, JSON and server rules.
+ *
+ * @package Nexura_Redirects
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,45 +13,56 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Nexura_Redirects_Import_Export {
 
 	/**
-	 * Export redirects to JSON.
+	 * Column names used by this and other redirect plugins, without spaces and punctuation.
 	 */
-	public static function export_json() {
+	const COLUMNS = array(
+		'source' => array( 'oldurl', 'source', 'sourceurl', 'urlfrom', 'request', 'origin', 'from', 'url', 'redirectfrom' ),
+		'target' => array( 'newurl', 'target', 'targeturl', 'destination', 'destinationurl', 'urlto', 'actiondata', 'to', 'redirectto' ),
+		'code'   => array( 'statuscode', 'code', 'actioncode', 'httpcode', 'redirecttype' ),
+		'match'  => array( 'matchtype', 'matching', 'format', 'comparison' ),
+		'regex'  => array( 'regex' ),
+		'type'   => array( 'type' ),
+		'status' => array( 'status', 'enabled' ),
+	);
+
+	/**
+	 * Load redirects for export.
+	 *
+	 * @param int $group_id Group ID, or 0 for all groups.
+	 * @return array
+	 */
+	public static function get_redirects( $group_id = 0 ) {
 		global $wpdb;
 		$table_name = $wpdb->prefix . 'nexura_redirects';
 
-		$redirects = /* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */ $wpdb->get_results( "SELECT old_url, new_url, status_code, match_type FROM $table_name", ARRAY_A );
-
-		header( 'Content-Type: application/json' );
-		header( 'Content-Disposition: attachment; filename="nexura-redirects-export.json"' );
-		
-		echo wp_json_encode( $redirects );
-		exit;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT old_url, new_url, status_code, match_type FROM {$table_name} WHERE ( %d = 0 OR group_id = %d ) ORDER BY id ASC", $group_id, $group_id ), ARRAY_A );
 	}
 
 	/**
-	 * Export redirects to CSV.
+	 * Send redirects as a file download.
+	 *
+	 * @param string $format   csv, json, apache or nginx.
+	 * @param int    $group_id Group ID, or 0 for all groups.
 	 */
-	public static function export_csv() {
-		global $wpdb;
-		$table_name = $wpdb->prefix . 'nexura_redirects';
+	public static function export( $format, $group_id = 0 ) {
+		$redirects = self::get_redirects( $group_id );
 
-		$redirects = /* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */ $wpdb->get_results( "SELECT old_url, new_url, status_code, match_type FROM $table_name", ARRAY_A );
-
-		header( 'Content-Type: text/csv' );
-		header( 'Content-Disposition: attachment; filename="nexura-redirects-export.csv"' );
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-		$output = fopen( 'php://output', 'w' );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputcsv
-		fputcsv( $output, array( 'Old URL', 'New URL', 'Status Code', 'Match Type' ) );
-
-		foreach ( $redirects as $redirect ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputcsv
-			fputcsv( $output, $redirect );
+		switch ( $format ) {
+			case 'json':
+				self::send_headers( 'application/json', 'nexura-redirects-export.json' );
+				echo wp_json_encode( $redirects, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+				break;
+			case 'apache':
+			case 'nginx':
+				self::send_headers( 'text/plain', 'nexura-redirects-' . $format . '.txt' );
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Plain text download.
+				echo self::to_server_rules( $redirects, $format );
+				break;
+			default:
+				self::send_headers( 'text/csv', 'nexura-redirects-export.csv' );
+				self::output_csv( array( 'Old URL', 'New URL', 'Status Code', 'Match Type' ), $redirects );
 		}
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-		fclose( $output );
 		exit;
 	}
 
@@ -60,47 +73,142 @@ class Nexura_Redirects_Import_Export {
 		global $wpdb;
 		$table_name = $wpdb->prefix . 'nexura_404_logs';
 
-		/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */
-		$logs = $wpdb->get_results( "SELECT url, hits, last_seen, visitor_ip, user_agent, referrer FROM {$table_name} ORDER BY last_seen DESC", ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$logs = (array) $wpdb->get_results( "SELECT url, hits, last_seen, visitor_ip, user_agent, referrer FROM {$table_name} ORDER BY last_seen DESC", ARRAY_A );
 
-		header( 'Content-Type: text/csv' );
-		header( 'Content-Disposition: attachment; filename="nexura-404-logs-export.csv"' );
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-		$output = fopen( 'php://output', 'w' );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputcsv
-		fputcsv( $output, array( 'URL', 'Hits', 'Last Seen', 'Visitor IP', 'User Agent', 'Referrer' ) );
-
-		if ( ! empty( $logs ) ) {
-			foreach ( $logs as $log ) {
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputcsv
-				fputcsv( $output, $log );
+		// These values come from visitors, so stop spreadsheets from running them as formulas.
+		foreach ( $logs as &$log ) {
+			foreach ( $log as &$value ) {
+				if ( is_string( $value ) && preg_match( '/^[=+\-@\t\r]/', $value ) ) {
+					$value = "'" . $value;
+				}
 			}
+			unset( $value );
 		}
+		unset( $log );
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-		fclose( $output );
+		self::send_headers( 'text/csv', 'nexura-404-logs-export.csv' );
+		self::output_csv( array( 'URL', 'Hits', 'Last Seen', 'Visitor IP', 'User Agent', 'Referrer' ), $logs );
 		exit;
 	}
 
 	/**
-	 * Auto-detect format (JSON or CSV) and import.
+	 * Send download headers.
+	 *
+	 * @param string $type     MIME type.
+	 * @param string $filename File name.
+	 */
+	private static function send_headers( $type, $filename ) {
+		nocache_headers();
+		header( 'Content-Type: ' . $type . '; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+	}
+
+	/**
+	 * Print rows as CSV.
+	 *
+	 * @param array $header Column titles.
+	 * @param array $rows   Rows.
+	 */
+	private static function output_csv( $header, $rows ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		$output = fopen( 'php://output', 'w' );
+		foreach ( array_merge( array( $header ), $rows ) as $row ) {
+			// The escape argument must be explicit since PHP 8.4.
+			fputcsv( $output, array_values( $row ), ',', '"', '' );
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		fclose( $output );
+	}
+
+	/**
+	 * Convert redirects to Apache or Nginx rules.
+	 *
+	 * @param array  $redirects Redirect rows.
+	 * @param string $format    apache or nginx.
+	 * @return string
+	 */
+	public static function to_server_rules( $redirects, $format ) {
+		$lines     = array( '# Generated by Nexura Redirects' );
+		$home_path = Nexura_Redirects_Helper::home_path();
+
+		if ( 'apache' === $format ) {
+			$lines[] = '<IfModule mod_rewrite.c>';
+			$lines[] = 'RewriteEngine On';
+		}
+
+		foreach ( $redirects as $redirect ) {
+			$source = $redirect['old_url'];
+			$query  = '';
+			if ( Nexura_Redirects_Helper::is_regex( $redirect['match_type'] ) ) {
+				$pattern = $source;
+				// Rules are written relative to the site home; servers always see the full path.
+				if ( '' !== $home_path && 0 === strpos( $pattern, '^/' ) && 0 !== strpos( $pattern, '^' . $home_path . '/' ) ) {
+					$pattern = '^' . $home_path . substr( $pattern, 1 );
+				}
+			} else {
+				$source = Nexura_Redirects_Helper::normalize_source( $source );
+				$parts  = explode( '?', $source, 2 );
+				$query  = isset( $parts[1] ) ? $parts[1] : '';
+				$path   = $parts[0];
+				if ( '' !== $home_path && 0 !== strpos( $path . '/', $home_path . '/' ) ) {
+					$path = $home_path . $path;
+				}
+				// Servers match the decoded path.
+				$pattern = '^' . preg_quote( untrailingslashit( rawurldecode( $path ) ) ) . '/?$'; // phpcs:ignore WordPress.PHP.PregQuoteDelimiter.Missing -- Not used as a PHP pattern.
+			}
+
+			$code   = (int) $redirect['status_code'];
+			$target = str_replace( ' ', '%20', $redirect['new_url'] );
+
+			// Quotes or line breaks would break out of the rule.
+			if ( preg_match( '/["\r\n]/', $pattern . $target ) ) {
+				continue;
+			}
+
+			if ( 'apache' === $format ) {
+				if ( '' !== $query ) {
+					$lines[] = 'RewriteCond %{QUERY_STRING} "^' . preg_quote( $query ) . '$"'; // phpcs:ignore WordPress.PHP.PregQuoteDelimiter.Missing -- Not used as a PHP pattern.
+				}
+				// "%" is special in Apache substitutions; NE keeps encoded characters intact.
+				$lines[] = 'RewriteCond %{REQUEST_URI} "' . $pattern . '" [NC]';
+				$lines[] = 'RewriteRule ^ "' . str_replace( array( '%', '$' ), array( '\%', '%' ), $target ) . '" [R=' . $code . ',NE,L]';
+			} elseif ( '' !== $query ) {
+				$lines[] = '# Skipped, needs a manual rule because of its query string: ' . $source;
+			} elseif ( Nexura_Redirects_Helper::is_regex( $redirect['match_type'] ) || in_array( $code, array( 301, 302 ), true ) ) {
+				$lines[] = 'rewrite "' . $pattern . '" "' . $target . '" ' . ( 301 === $code || 308 === $code ? 'permanent' : 'redirect' ) . ';';
+			} else {
+				$lines[] = 'location ~* "' . $pattern . '" { return ' . $code . ' "' . $target . '"; }';
+			}
+		}
+
+		if ( 'apache' === $format ) {
+			$lines[] = '</IfModule>';
+		}
+		return implode( "\n", $lines ) . "\n";
+	}
+
+	/**
+	 * Auto-detect format (JSON, .htaccess or CSV) and import.
 	 *
 	 * @param string $content  The raw payload.
 	 * @param int    $group_id Target group ID.
 	 * @return int Number of imported redirects.
 	 */
 	public static function import( $content, $group_id = 1 ) {
-		$trimmed = trim( (string) $content );
-		if ( empty( $trimmed ) ) {
+		// Spreadsheet programs prepend a byte order mark.
+		$content = trim( (string) preg_replace( '/^\xEF\xBB\xBF/', '', (string) $content ) );
+		if ( '' === $content ) {
 			return 0;
 		}
 
-		if ( strpos( $trimmed, '[' ) === 0 || strpos( $trimmed, '{' ) === 0 ) {
-			return self::import_json( $trimmed, $group_id );
+		if ( '[' === $content[0] || '{' === $content[0] ) {
+			return self::import_json( $content, $group_id );
 		}
-
-		return self::import_csv( $trimmed, $group_id );
+		if ( preg_match( '/^\s*(?:Redirect(?:Match|Permanent|Temp)?|RewriteRule)\s/mi', $content ) ) {
+			return self::import_htaccess( $content, $group_id );
+		}
+		return self::import_csv( $content, $group_id );
 	}
 
 	/**
@@ -115,73 +223,146 @@ class Nexura_Redirects_Import_Export {
 		if ( ! is_array( $data ) ) {
 			return 0;
 		}
+		// The Redirection plugin nests its rules.
+		if ( isset( $data['redirects'] ) && is_array( $data['redirects'] ) ) {
+			$data = $data['redirects'];
+		}
 
-		return self::insert_imported_data( $data, $group_id );
+		$rows = array();
+		foreach ( $data as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$row = array();
+			foreach ( $item as $key => $value ) {
+				if ( is_array( $value ) ) {
+					$value = isset( $value['url'] ) && is_scalar( $value['url'] ) ? $value['url'] : '';
+				}
+				$row[ self::normalize_column( $key ) ] = is_bool( $value ) ? (int) $value : $value;
+			}
+			$rows[] = self::map_row( $row );
+		}
+		return self::insert_imported_data( $rows, $group_id );
+	}
+
+	/**
+	 * Import Redirect, RedirectMatch and simple RewriteRule lines.
+	 *
+	 * @param string $content  File content.
+	 * @param int    $group_id Target group ID.
+	 * @return int Number of imported redirects.
+	 */
+	public static function import_htaccess( $content, $group_id = 1 ) {
+		$names       = array(
+			'permanent' => 301,
+			'temp'      => 302,
+			'seeother'  => 303,
+		);
+		$rows        = array();
+		$conditional = false;
+
+		foreach ( (array) preg_split( '/\r\n|\r|\n/', $content ) as $line ) {
+			if ( ! preg_match_all( '/"((?:[^"\\\\]|\\\\.)*)"|(\S+)/', trim( $line ), $m, PREG_SET_ORDER ) ) {
+				continue;
+			}
+			$words     = array_map(
+				function ( $part ) {
+					return isset( $part[2] ) ? $part[2] : $part[1];
+				},
+				$m
+			);
+			$directive = strtolower( array_shift( $words ) );
+
+			if ( 'rewritecond' === $directive ) {
+				$conditional = true;
+				continue;
+			}
+
+			if ( 'rewriterule' === $directive ) {
+				$skip        = $conditional;
+				$conditional = false;
+				// Only unconditional external redirects can be represented as a rule.
+				if ( $skip || count( $words ) < 3 || ! preg_match( '/[\[,]R(?:=(\w+))?[,\]]/i', $words[2], $flag ) || '-' === $words[1] ) {
+					continue;
+				}
+				$code   = isset( $flag[1] ) ? strtolower( $flag[1] ) : '302';
+				$rows[] = array(
+					'old_url'     => '^' === $words[0][0] ? '^/' . ltrim( substr( $words[0], 1 ), '/' ) : $words[0],
+					'new_url'     => $words[1],
+					'status_code' => isset( $names[ $code ] ) ? $names[ $code ] : $code,
+					'match_type'  => 'regex',
+				);
+				continue;
+			}
+
+			if ( ! in_array( $directive, array( 'redirect', 'redirectmatch', 'redirectpermanent', 'redirecttemp' ), true ) ) {
+				continue;
+			}
+			$code = 'redirectpermanent' === $directive ? 301 : 302;
+			if ( isset( $words[0] ) && ( ctype_digit( $words[0] ) || isset( $names[ strtolower( $words[0] ) ] ) || 'gone' === strtolower( $words[0] ) ) ) {
+				$word = strtolower( array_shift( $words ) );
+				$code = isset( $names[ $word ] ) ? $names[ $word ] : (int) $word;
+			}
+			if ( count( $words ) < 2 || ! in_array( (int) $code, Nexura_Redirects_Helper::STATUS_CODES, true ) ) {
+				continue;
+			}
+			$rows[] = array(
+				'old_url'     => $words[0],
+				'new_url'     => $words[1],
+				'status_code' => $code,
+				'match_type'  => 'redirectmatch' === $directive ? 'regex' : 'url',
+			);
+		}
+		return self::insert_imported_data( $rows, $group_id );
 	}
 
 	/**
 	 * Import redirects from CSV content.
 	 *
-	 * @param string $csv_data  The raw CSV payload.
-	 * @param int    $group_id  Target group ID.
+	 * @param string $csv_data The raw CSV payload.
+	 * @param int    $group_id Target group ID.
 	 * @return int Number of imported redirects.
 	 */
 	public static function import_csv( $csv_data, $group_id = 1 ) {
-		$lines = preg_split( '/\r\n|\r|\n/', trim( (string) $csv_data ) );
-		if ( empty( $lines ) ) {
-			return 0;
+		$first_line = (string) strtok( $csv_data, "\r\n" );
+		$delimiter  = ',';
+		foreach ( array( ';', "\t" ) as $other ) {
+			if ( substr_count( $first_line, $other ) > substr_count( $first_line, $delimiter ) ) {
+				$delimiter = $other;
+			}
 		}
 
-		$parsed_data = array();
-		$header      = null;
+		// Read as a stream so quoted values may contain line breaks.
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fwrite, WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		$stream = fopen( 'php://temp', 'r+' );
+		fwrite( $stream, (string) preg_replace( '/\r\n?/', "\n", $csv_data ) );
+		rewind( $stream );
 
-		foreach ( $lines as $line ) {
-			$line = trim( $line );
-			if ( empty( $line ) ) {
+		$known  = array_merge( ...array_values( self::COLUMNS ) );
+		$header = null;
+		$rows   = array();
+		$first  = true;
+
+		while ( false !== ( $row = fgetcsv( $stream, 0, $delimiter, '"', '' ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition, WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+			if ( count( $row ) < 2 ) {
 				continue;
 			}
+			$row = array_map( 'trim', array_map( 'strval', $row ) );
 
-			$row = str_getcsv( $line );
-			if ( empty( $row ) || count( $row ) < 2 ) {
-				continue;
+			if ( $first ) {
+				$first = false;
+				$names = array_map( array( __CLASS__, 'normalize_column' ), $row );
+				if ( count( array_intersect( $names, $known ) ) >= 2 ) {
+					$header = $names;
+					continue;
+				}
 			}
 
-			// Check if header row
-			$first_col = strtolower( trim( $row[0] ) );
-			$is_header_col = (
-				strpos( $first_col, 'old' ) !== false ||
-				strpos( $first_col, 'source' ) !== false ||
-				strpos( $first_col, 'from' ) !== false ||
-				$first_col === 'url' ||
-				strpos( $first_col, 'request' ) !== false ||
-				strpos( $first_col, 'origin' ) !== false
-			);
-
-			if ( is_null( $header ) && $is_header_col ) {
-				$header = array_map( function( $col ) {
-					$clean = strtolower( trim( $col ) );
-					$clean = str_replace( array( ' ', '-', '_' ), '', $clean );
-					return $clean;
-				}, $row );
-				continue;
-			}
-
-			if ( ! is_null( $header ) && count( $header ) === count( $row ) ) {
-				$row_assoc = array_combine( $header, $row );
-				$old_url   = $row_assoc['oldurl'] ?? $row_assoc['source'] ?? $row_assoc['sourceurl'] ?? $row_assoc['urlfrom'] ?? $row_assoc['request'] ?? $row_assoc['origin'] ?? $row_assoc['from'] ?? $row_assoc['url'] ?? $row[0];
-				$new_url   = $row_assoc['newurl'] ?? $row_assoc['target'] ?? $row_assoc['targeturl'] ?? $row_assoc['destination'] ?? $row_assoc['urlto'] ?? $row_assoc['actiondata'] ?? $row_assoc['to'] ?? $row[1];
-				$status    = $row_assoc['statuscode'] ?? $row_assoc['code'] ?? $row_assoc['actioncode'] ?? $row_assoc['status'] ?? ( $row[2] ?? 301 );
-				$match     = $row_assoc['matchtype'] ?? $row_assoc['type'] ?? ( ( ! empty( $row_assoc['regex'] ) && ( $row_assoc['regex'] === '1' || $row_assoc['regex'] === 'true' ) ) ? 'regex' : ( $row[3] ?? 'url' ) );
-
-				$parsed_data[] = array(
-					'old_url'     => $old_url,
-					'new_url'     => $new_url,
-					'status_code' => $status,
-					'match_type'  => $match,
-				);
+			if ( null !== $header ) {
+				$row    = array_slice( array_pad( $row, count( $header ), '' ), 0, count( $header ) );
+				$rows[] = self::map_row( array_combine( $header, $row ) );
 			} else {
-				// No header or column mismatch - assume standard format: [0] old_url, [1] new_url, [2] status_code, [3] match_type
-				$parsed_data[] = array(
+				$rows[] = array(
 					'old_url'     => $row[0],
 					'new_url'     => $row[1],
 					'status_code' => isset( $row[2] ) ? $row[2] : 301,
@@ -189,68 +370,105 @@ class Nexura_Redirects_Import_Export {
 				);
 			}
 		}
+		fclose( $stream );
+		// phpcs:enable
 
-		return self::insert_imported_data( $parsed_data, $group_id );
+		return self::insert_imported_data( $rows, $group_id );
 	}
 
 	/**
-	 * Helper to insert bulk data.
-	 * 
+	 * Reduce a column title to lowercase letters and digits.
+	 *
+	 * @param string $name Column title.
+	 * @return string
+	 */
+	private static function normalize_column( $name ) {
+		return (string) preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $name ) );
+	}
+
+	/**
+	 * Translate a row with named columns to our own fields.
+	 *
+	 * @param array $row Values keyed by normalized column name.
+	 * @return array Empty when the rule was disabled in the source plugin.
+	 */
+	private static function map_row( $row ) {
+		$get = function ( $field ) use ( $row ) {
+			foreach ( self::COLUMNS[ $field ] as $name ) {
+				if ( isset( $row[ $name ] ) && '' !== $row[ $name ] ) {
+					return (string) $row[ $name ];
+				}
+			}
+			return '';
+		};
+
+		$status = strtolower( $get( 'status' ) );
+		if ( in_array( $status, array( 'disabled', 'inactive', 'trashed', '0', 'false', 'no' ), true ) ) {
+			return array();
+		}
+
+		// "type" is the status code in Yoast and Rank Math files, and the match type in others.
+		$type  = strtolower( $get( 'type' ) );
+		$code  = $get( 'code' );
+		$match = strtolower( $get( 'match' ) );
+		if ( '' === $code ) {
+			$code = ctype_digit( $type ) ? $type : ( ctype_digit( $status ) ? $status : 301 );
+		}
+		if ( '' === $match && ! ctype_digit( $type ) ) {
+			$match = $type;
+		}
+		if ( in_array( strtolower( $get( 'regex' ) ), array( '1', 'true', 'yes' ), true ) ) {
+			$match = 'regex';
+		}
+
+		$source = $get( 'source' );
+		// Partial matches become an equivalent pattern.
+		if ( in_array( $match, array( 'contains', 'start', 'end' ), true ) && '' !== $source ) {
+			$quoted = preg_quote( ltrim( $source, '/' ), '@' );
+			$source = 'contains' === $match ? $quoted : ( 'start' === $match ? '^/' . $quoted : $quoted . '/?$' );
+			$match  = 'regex';
+		}
+
+		return array(
+			'old_url'     => $source,
+			'new_url'     => $get( 'target' ),
+			'status_code' => $code,
+			'match_type'  => $match,
+		);
+	}
+
+	/**
+	 * Helper to insert bulk data. Existing, incomplete and invalid rules are skipped.
+	 *
 	 * @param array $data     Array of redirects.
 	 * @param int   $group_id Target group ID.
 	 * @return int Count of successful inserts.
 	 */
 	private static function insert_imported_data( $data, $group_id = 1 ) {
-		global $wpdb;
-		$table_name = $wpdb->prefix . 'nexura_redirects';
 		$count = 0;
-		$group_id = absint( $group_id ) ? absint( $group_id ) : 1;
-
 		foreach ( $data as $row ) {
 			if ( empty( $row['old_url'] ) || empty( $row['new_url'] ) ) {
 				continue;
 			}
-
-			$old_url = sanitize_text_field( trim( $row['old_url'] ) );
-			$new_url = sanitize_text_field( trim( $row['new_url'] ) );
-
-			// Ensure old URL starts with / if not regex or external
-			if ( strpos( $old_url, 'http://' ) !== 0 && strpos( $old_url, 'https://' ) !== 0 && strpos( $old_url, '^' ) !== 0 && strpos( $old_url, '/' ) !== 0 ) {
-				$old_url = '/' . $old_url;
+			$is_regex = Nexura_Redirects_Helper::is_regex( $row['match_type'] );
+			$status   = absint( $row['status_code'] );
+			// 410, 451 and similar are not redirects.
+			if ( $status >= 400 ) {
+				continue;
 			}
-
-			$status_code = isset( $row['status_code'] ) ? absint( $row['status_code'] ) : 301;
-			if ( ! in_array( $status_code, array( 301, 302, 307, 308 ), true ) ) {
-				$status_code = 301;
-			}
-
-			$match_type = isset( $row['match_type'] ) ? sanitize_text_field( $row['match_type'] ) : 'url';
-
-			// Check if exists
-			/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter */
-			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table_name WHERE old_url = %s", $old_url ) );
-
-			if ( ! $exists ) {
-				/* phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching */
-				$inserted = $wpdb->insert(
-					$table_name,
-					array(
-						'old_url'       => $old_url,
-						'new_url'       => $new_url,
-						'status_code'   => $status_code,
-						'group_id'      => $group_id,
-						'match_type'    => $match_type,
-						'last_accessed' => current_time( 'mysql' ),
-					),
-					array( '%s', '%s', '%d', '%d', '%s', '%s' )
-				); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-				
-				if ( $inserted ) {
-					$count++;
-				}
+			$saved = Nexura_Redirects_Helper::save_redirect(
+				array(
+					'source'      => $row['old_url'],
+					'target'      => $row['new_url'],
+					'status_code' => $status,
+					'group_id'    => $group_id,
+					'regex'       => $is_regex,
+				)
+			);
+			if ( ! is_wp_error( $saved ) ) {
+				++$count;
 			}
 		}
-
 		return $count;
 	}
 }
